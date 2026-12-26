@@ -9,7 +9,7 @@ public panel_format__rounded, panel_format__single, panel_format__double
 public panel_format__thick, panel_format__ascii, panel_format__borderless
 
 """
-    struct PanelFormat
+    struct PanelFormat <: _ElementOptions
 
 Shapes of a [`Panel`](@ref). Unset fields are taken from the theme.
 
@@ -30,11 +30,11 @@ Shapes of a [`Panel`](@ref). Unset fields are taken from the theme.
     content. The padding of the layout, in contrast, is outside the border.
     (**Default**: `nothing`)
 """
-struct PanelFormat
-    border::Union{Nothing, Symbol}
-    title_alignment::Union{Nothing, Symbol}
-    subtitle_alignment::Union{Nothing, Symbol}
-    inner_padding::Union{Nothing, Insets}
+@kwdef struct PanelFormat <: _ElementOptions
+    border::Union{Nothing, Symbol}             = nothing
+    title_alignment::Union{Nothing, Symbol}    = nothing
+    subtitle_alignment::Union{Nothing, Symbol} = nothing
+    inner_padding::Union{Nothing, Insets}      = nothing
 
     # == Constructors ======================================================================
 
@@ -52,17 +52,8 @@ struct PanelFormat
     end
 end
 
-function PanelFormat(;
-    border = nothing,
-    title_alignment = nothing,
-    subtitle_alignment = nothing,
-    inner_padding = nothing,
-)
-    return PanelFormat(border, title_alignment, subtitle_alignment, inner_padding)
-end
-
 """
-    struct PanelStyle
+    struct PanelStyle <: _ElementOptions
 
 Faces of a [`Panel`](@ref). Unset fields are taken from the theme.
 
@@ -80,7 +71,7 @@ Faces of a [`Panel`](@ref). Unset fields are taken from the theme.
     inner padding included, typically with only a background color.
     (**Default**: `nothing`)
 """
-@kwdef struct PanelStyle
+@kwdef struct PanelStyle <: _ElementOptions
     border::Union{Nothing, Face} = nothing
     title::Union{Nothing, Face} = nothing
     subtitle::Union{Nothing, Face} = nothing

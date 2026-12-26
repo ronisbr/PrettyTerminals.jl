@@ -15,7 +15,7 @@ const _HEADING_UNDERLINES = (
 )
 
 """
-    struct HeadingFormat
+    struct HeadingFormat <: _ElementOptions
 
 Shapes of a [`Heading`](@ref). Unset fields are taken from the theme.
 
@@ -41,11 +41,11 @@ Shapes of a [`Heading`](@ref). Unset fields are taken from the theme.
     of the layout.
     (**Default**: `nothing`)
 """
-struct HeadingFormat
-    bar::Union{Nothing, String}
-    underline::Union{Nothing, Symbol}
-    rule::Union{Nothing, Symbol}
-    inner_padding::Union{Nothing, Insets}
+@kwdef struct HeadingFormat <: _ElementOptions
+    bar::Union{Nothing, String}           = nothing
+    underline::Union{Nothing, Symbol}     = nothing
+    rule::Union{Nothing, Symbol}          = nothing
+    inner_padding::Union{Nothing, Insets} = nothing
 
     # == Constructors ======================================================================
 
@@ -54,7 +54,7 @@ struct HeadingFormat
         _check_symbol(:rule, rule, _HEADING_LINES)
 
         return new(
-            isnothing(bar) ? nothing : String(bar),
+            bar,
             underline,
             rule,
             isnothing(inner_padding) ? nothing : _insets(inner_padding),
@@ -62,14 +62,8 @@ struct HeadingFormat
     end
 end
 
-function HeadingFormat(;
-    bar = nothing, underline = nothing, rule = nothing, inner_padding = nothing
-)
-    return HeadingFormat(bar, underline, rule, inner_padding)
-end
-
 """
-    struct HeadingStyle
+    struct HeadingStyle <: _ElementOptions
 
 Faces of a [`Heading`](@ref). Unset fields are taken from the theme.
 
@@ -91,7 +85,7 @@ Faces of a [`Heading`](@ref). Unset fields are taken from the theme.
     is a band that crosses the available space.
     (**Default**: `nothing`)
 """
-@kwdef struct HeadingStyle
+@kwdef struct HeadingStyle <: _ElementOptions
     text::Union{Nothing, Face}       = nothing
     bar::Union{Nothing, Face}        = nothing
     line::Union{Nothing, Face}       = nothing

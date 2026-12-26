@@ -7,7 +7,7 @@
 public VStack, VStackFormat, VStackStyle, vstack_format__ascii
 
 """
-    struct VStackFormat
+    struct VStackFormat <: _ElementOptions
 
 Shapes of a [`VStack`](@ref). Unset fields are taken from the theme.
 
@@ -23,7 +23,7 @@ Shapes of a [`VStack`](@ref). Unset fields are taken from the theme.
     than the stack: `:l`, `:c`, or `:r`.
     (**Default**: `nothing`)
 """
-@kwdef struct VStackFormat
+@kwdef struct VStackFormat <: _ElementOptions
     divider::Union{Nothing, Symbol}         = nothing
     cross_alignment::Union{Nothing, Symbol} = nothing
 
@@ -37,7 +37,7 @@ Shapes of a [`VStack`](@ref). Unset fields are taken from the theme.
 end
 
 """
-    struct VStackStyle
+    struct VStackStyle <: _ElementOptions
 
 Faces of a [`VStack`](@ref). Unset fields are taken from the theme.
 
@@ -48,7 +48,7 @@ Faces of a [`VStack`](@ref). Unset fields are taken from the theme.
 - `divider::Union{Nothing, Face}`: Face of the divider.
     (**Default**: `nothing`)
 """
-@kwdef struct VStackStyle
+@kwdef struct VStackStyle <: _ElementOptions
     divider::Union{Nothing, Face} = nothing
 end
 

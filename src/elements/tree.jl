@@ -70,7 +70,7 @@ function Base.show(io::IO, node::TreeNode)
 end
 
 """
-    struct TreeFormat
+    struct TreeFormat <: _ElementOptions
 
 Shapes of a [`Tree`](@ref). Unset fields are taken from the theme.
 
@@ -84,7 +84,7 @@ Shapes of a [`Tree`](@ref). Unset fields are taken from the theme.
 - `indent::Union{Nothing, Int}`: Number of columns added per level, at least 2.
     (**Default**: `nothing`)
 """
-@kwdef struct TreeFormat
+@kwdef struct TreeFormat <: _ElementOptions
     guides::Union{Nothing, Symbol} = nothing
     indent::Union{Nothing, Int}    = nothing
 
@@ -92,15 +92,14 @@ Shapes of a [`Tree`](@ref). Unset fields are taken from the theme.
 
     function TreeFormat(guides, indent)
         _check_symbol(:guides, guides, keys(_TREE_GUIDES))
-        !isnothing(indent) &&
-            indent < 2 &&
+        something(indent, 2) < 2 &&
             throw(ArgumentError("The tree indent must be at least 2."))
         return new(guides, indent)
     end
 end
 
 """
-    struct TreeStyle
+    struct TreeStyle <: _ElementOptions
 
 Faces of a [`Tree`](@ref). Unset fields are taken from the theme.
 
@@ -113,7 +112,7 @@ Faces of a [`Tree`](@ref). Unset fields are taken from the theme.
 - `label::Union{Nothing, Face}`: Face of the labels, applied beneath their own styling.
     (**Default**: `nothing`)
 """
-@kwdef struct TreeStyle
+@kwdef struct TreeStyle <: _ElementOptions
     guide::Union{Nothing, Face} = nothing
     label::Union{Nothing, Face} = nothing
 end

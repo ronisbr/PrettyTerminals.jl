@@ -10,7 +10,7 @@ public Bar, BarFormat, BarStyle, bar_format__blocks, bar_format__ascii
 const _EIGHTH_BLOCKS = ('▏', '▎', '▍', '▌', '▋', '▊', '▉')
 
 """
-    struct BarFormat
+    struct BarFormat <: _ElementOptions
 
 Shapes of a [`Bar`](@ref). Unset fields are taken from the theme.
 
@@ -26,7 +26,7 @@ Shapes of a [`Bar`](@ref). Unset fields are taken from the theme.
 - `show_values::Union{Nothing, Bool}`: Whether the value is written after each bar.
     (**Default**: `nothing`)
 """
-@kwdef struct BarFormat
+@kwdef struct BarFormat <: _ElementOptions
     fill::Union{Nothing, String}      = nothing
     fractional::Union{Nothing, Bool}  = nothing
     show_values::Union{Nothing, Bool} = nothing
@@ -34,15 +34,14 @@ Shapes of a [`Bar`](@ref). Unset fields are taken from the theme.
     # == Constructors ======================================================================
 
     function BarFormat(fill, fractional, show_values)
-        !isnothing(fill) &&
-            textwidth(fill) != 1 &&
+        textwidth(something(fill, " ")) != 1 &&
             throw(ArgumentError("The bar fill must have a display width of 1."))
-        return new(isnothing(fill) ? nothing : String(fill), fractional, show_values)
+        return new(fill, fractional, show_values)
     end
 end
 
 """
-    struct BarStyle
+    struct BarStyle <: _ElementOptions
 
 Faces of a [`Bar`](@ref). Unset fields are taken from the theme.
 
@@ -57,7 +56,7 @@ Faces of a [`Bar`](@ref). Unset fields are taken from the theme.
 - `value::Union{Nothing, Face}`: Face of the values.
     (**Default**: `nothing`)
 """
-@kwdef struct BarStyle
+@kwdef struct BarStyle <: _ElementOptions
     bar::Union{Nothing, Face}   = nothing
     label::Union{Nothing, Face} = nothing
     value::Union{Nothing, Face} = nothing

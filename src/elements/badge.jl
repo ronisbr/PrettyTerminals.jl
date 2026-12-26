@@ -7,7 +7,7 @@
 public Badge, BadgeFormat, BadgeStyle, badge_format__plain, badge_format__brackets
 
 """
-    struct BadgeFormat
+    struct BadgeFormat <: _ElementOptions
 
 Shapes of a [`Badge`](@ref). Unset fields are taken from the theme.
 
@@ -22,7 +22,7 @@ Shapes of a [`Badge`](@ref). Unset fields are taken from the theme.
 - `inner_padding::Union{Nothing, Int}`: Number of spaces between each cap and the text.
     (**Default**: `nothing`)
 """
-@kwdef struct BadgeFormat
+@kwdef struct BadgeFormat <: _ElementOptions
     left_cap::Union{Nothing, String} = nothing
     right_cap::Union{Nothing, String} = nothing
     inner_padding::Union{Nothing, Int} = nothing
@@ -30,20 +30,14 @@ Shapes of a [`Badge`](@ref). Unset fields are taken from the theme.
     # == Constructors ======================================================================
 
     function BadgeFormat(left_cap, right_cap, inner_padding)
-        !isnothing(inner_padding) &&
-            inner_padding < 0 &&
+        something(inner_padding, 0) < 0 &&
             throw(ArgumentError("The inner padding of a badge must not be negative."))
-
-        return new(
-            isnothing(left_cap) ? nothing : String(left_cap),
-            isnothing(right_cap) ? nothing : String(right_cap),
-            inner_padding,
-        )
+        return new(left_cap, right_cap, inner_padding)
     end
 end
 
 """
-    struct BadgeStyle
+    struct BadgeStyle <: _ElementOptions
 
 Faces of a [`Badge`](@ref). Unset fields are taken from the theme.
 
@@ -54,7 +48,7 @@ Faces of a [`Badge`](@ref). Unset fields are taken from the theme.
 - `badge::Union{Nothing, Face}`: Face of the whole badge.
     (**Default**: `nothing`)
 """
-@kwdef struct BadgeStyle
+@kwdef struct BadgeStyle <: _ElementOptions
     badge::Union{Nothing, Face} = nothing
 end
 

@@ -7,7 +7,7 @@
 public TextBlock, TextBlockStyle
 
 """
-    struct TextBlockStyle
+    struct TextBlockStyle <: _ElementOptions
 
 Faces of a [`TextBlock`](@ref). Unset fields are taken from the theme.
 
@@ -19,7 +19,7 @@ Faces of a [`TextBlock`](@ref). Unset fields are taken from the theme.
     text already has.
     (**Default**: `nothing`)
 """
-@kwdef struct TextBlockStyle
+@kwdef struct TextBlockStyle <: _ElementOptions
     text::Union{Nothing, Face} = nothing
 end
 

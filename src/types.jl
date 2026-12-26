@@ -55,6 +55,14 @@ Return the object with the faces of the element `el`, or `nothing` if the elemen
 """
 style(el::AbstractElement) = el.style
 
+"""
+    abstract type _ElementOptions
+
+Supertype of the format and style types of the elements, whose fields are all `nothing`
+unless they are set.
+"""
+abstract type _ElementOptions end
+
 ############################################################################################
 #                                          Sizes                                           #
 ############################################################################################

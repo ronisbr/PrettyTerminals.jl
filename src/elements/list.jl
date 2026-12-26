@@ -11,7 +11,7 @@ public list_format__bullet, list_format__number, list_format__alpha, list_format
 const _LIST_MARKERS = (:bullet, :number, :alpha, :roman)
 
 """
-    struct ListFormat
+    struct ListFormat <: _ElementOptions
 
 Shapes of a [`List`](@ref). Unset fields are taken from the theme.
 
@@ -27,7 +27,7 @@ Shapes of a [`List`](@ref). Unset fields are taken from the theme.
     indented. They are always indented at least up to the text of the items.
     (**Default**: `nothing`)
 """
-@kwdef struct ListFormat
+@kwdef struct ListFormat <: _ElementOptions
     marker::Union{Nothing, Symbol, String} = nothing
     indent::Union{Nothing, Int}            = nothing
 
@@ -35,15 +35,14 @@ Shapes of a [`List`](@ref). Unset fields are taken from the theme.
 
     function ListFormat(marker, indent)
         marker isa Symbol && _check_symbol(:marker, marker, _LIST_MARKERS)
-        !isnothing(indent) &&
-            indent < 0 &&
+        something(indent, 0) < 0 &&
             throw(ArgumentError("The list indent must not be negative."))
         return new(marker isa AbstractString ? String(marker) : marker, indent)
     end
 end
 
 """
-    struct ListStyle
+    struct ListStyle <: _ElementOptions
 
 Faces of a [`List`](@ref). Unset fields are taken from the theme.
 
@@ -56,7 +55,7 @@ Faces of a [`List`](@ref). Unset fields are taken from the theme.
 - `item::Union{Nothing, Face}`: Face of the items, applied beneath their own styling.
     (**Default**: `nothing`)
 """
-@kwdef struct ListStyle
+@kwdef struct ListStyle <: _ElementOptions
     marker::Union{Nothing, Face} = nothing
     item::Union{Nothing, Face}   = nothing
 end

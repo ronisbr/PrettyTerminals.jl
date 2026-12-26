@@ -7,7 +7,7 @@
 public HStack, HStackFormat, HStackStyle, hstack_format__ascii
 
 """
-    struct HStackFormat
+    struct HStackFormat <: _ElementOptions
 
 Shapes of an [`HStack`](@ref). Unset fields are taken from the theme.
 
@@ -23,7 +23,7 @@ Shapes of an [`HStack`](@ref). Unset fields are taken from the theme.
     than the stack: `:t`, `:m`, or `:b`.
     (**Default**: `nothing`)
 """
-@kwdef struct HStackFormat
+@kwdef struct HStackFormat <: _ElementOptions
     divider::Union{Nothing, Symbol}         = nothing
     cross_alignment::Union{Nothing, Symbol} = nothing
 
@@ -37,7 +37,7 @@ Shapes of an [`HStack`](@ref). Unset fields are taken from the theme.
 end
 
 """
-    struct HStackStyle
+    struct HStackStyle <: _ElementOptions
 
 Faces of an [`HStack`](@ref). Unset fields are taken from the theme.
 
@@ -48,7 +48,7 @@ Faces of an [`HStack`](@ref). Unset fields are taken from the theme.
 - `divider::Union{Nothing, Face}`: Face of the divider.
     (**Default**: `nothing`)
 """
-@kwdef struct HStackStyle
+@kwdef struct HStackStyle <: _ElementOptions
     divider::Union{Nothing, Face} = nothing
 end
 

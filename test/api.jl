@@ -7,6 +7,7 @@
 # Every type with a format, used to check the rules that apply to all of them.
 const FORMAT_TYPES = (
     PT.PanelFormat,
+    PT.HeadingFormat,
     PT.RuleFormat,
     PT.HStackFormat,
     PT.VStackFormat,
@@ -18,6 +19,8 @@ const FORMAT_TYPES = (
     PT.GaugeFormat,
     PT.SparklineFormat,
     PT.CodeFormat,
+    PT.ImageFormat,
+    PT.MathFormat,
     PT.MarkdownTextFormat,
     PT.ProgressFormat,
     PT.LogFormat,
@@ -27,6 +30,7 @@ const FORMAT_TYPES = (
 const STYLE_TYPES = (
     PT.TextBlockStyle,
     PT.PanelStyle,
+    PT.HeadingStyle,
     PT.RuleStyle,
     PT.HStackStyle,
     PT.VStackStyle,
@@ -38,6 +42,8 @@ const STYLE_TYPES = (
     PT.GaugeStyle,
     PT.SparklineStyle,
     PT.CodeStyle,
+    PT.ImageStyle,
+    PT.MathStyle,
     PT.MarkdownTextStyle,
     PT.ProgressStyle,
     PT.LogStyle,
@@ -54,6 +60,7 @@ const STYLE_TYPES = (
         for T in (FORMAT_TYPES..., STYLE_TYPES...)
             obj = T()
             @test all(i -> isnothing(getfield(obj, i)), 1:fieldcount(T))
+            @test sprint(show, obj) == "$(nameof(T))()"
         end
 
         # The package defaults of the formats leave nothing unset.
@@ -61,6 +68,31 @@ const STYLE_TYPES = (
             default = PT.default_element_theme(F)
             @test all(i -> !isnothing(getfield(default, i)), 1:fieldcount(F))
         end
+    end
+
+    @testset "Values Are Converted" begin
+        # The formats accept any type of string and do not keep the vectors of the user.
+        text = SubString("abc", 1, 1)
+        @test PT.HeadingFormat(; bar = text).bar === "a"
+        @test PT.BadgeFormat(; left_cap = text).left_cap === "a"
+        @test PT.BarFormat(; fill = text).fill === "a"
+        @test PT.GaugeFormat(; filled = text).filled === "a"
+        @test PT.KeyValueFormat(; separator = text).separator === "a"
+        @test PT.ListFormat(; marker = text).marker === "a"
+        @test PT.MarkdownTextFormat(; quote_bar = text).quote_bar === "a"
+        @test PT.LogFormat(; time_unit = text).time_unit === "a"
+        @test PT.PanelFormat(; inner_padding = (; left = 1)).inner_padding ==
+            PT.Insets(; left = 1)
+
+        labels = [Logging.Info => text]
+        @test PT.LogFormat(; level_labels = labels).level_labels == [Logging.Info => "a"]
+
+        columns = [:bar]
+        format = PT.ProgressFormat(; columns, spinner_frames = [text], spinner_interval = 1)
+        push!(columns, :eta)
+        @test format.columns == [:bar]
+        @test format.spinner_frames == ["a"]
+        @test format.spinner_interval === 1.0
     end
 
     @testset "Shortcuts Are Lowered" begin

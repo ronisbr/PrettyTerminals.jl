@@ -45,7 +45,7 @@ const _MATH_CACHE_DIRECTORY = Ref{Union{Nothing, String}}(nothing)
 const _MATH_PENDING = :prettyterminals_math_pending
 
 """
-    struct MathFormat
+    struct MathFormat <: _ElementOptions
 
 Options of a [`Math`](@ref). Unset fields are taken from the theme.
 
@@ -72,7 +72,7 @@ Options of a [`Math`](@ref). Unset fields are taken from the theme.
     affected.
     (**Default**: `nothing`)
 """
-@kwdef struct MathFormat
+@kwdef struct MathFormat <: _ElementOptions
     render::Union{Nothing, Symbol} = nothing
     scale::Union{Nothing, Real}    = nothing
 
@@ -90,7 +90,7 @@ Options of a [`Math`](@ref). Unset fields are taken from the theme.
 end
 
 """
-    struct MathStyle
+    struct MathStyle <: _ElementOptions
 
 Faces of a [`Math`](@ref). Unset fields are taken from the theme.
 
@@ -102,7 +102,7 @@ Faces of a [`Math`](@ref). Unset fields are taken from the theme.
     color of the expression drawn as an image; without one, a gray is used.
     (**Default**: `nothing`)
 """
-@kwdef struct MathStyle
+@kwdef struct MathStyle <: _ElementOptions
     text::Union{Nothing, Face} = nothing
 end
 

@@ -8,7 +8,7 @@ public Gauge, GaugeFormat, GaugeStyle
 public gauge_format__line, gauge_format__blocks, gauge_format__ascii
 
 """
-    struct GaugeFormat
+    struct GaugeFormat <: _ElementOptions
 
 Shapes of a [`Gauge`](@ref). Unset fields are taken from the theme.
 
@@ -26,7 +26,7 @@ Shapes of a [`Gauge`](@ref). Unset fields are taken from the theme.
     gauge.
     (**Default**: `nothing`)
 """
-@kwdef struct GaugeFormat
+@kwdef struct GaugeFormat <: _ElementOptions
     filled::Union{Nothing, String}        = nothing
     track::Union{Nothing, String}         = nothing
     track_start::Union{Nothing, String}   = nothing
@@ -35,23 +35,14 @@ Shapes of a [`Gauge`](@ref). Unset fields are taken from the theme.
     # == Constructors ======================================================================
 
     function GaugeFormat(filled, track, track_start, show_percentage)
-        for s in (filled, track, track_start)
-            !isnothing(s) &&
-                textwidth(s) != 1 &&
-                throw(ArgumentError("The gauge characters must have a display width of 1."))
-        end
-
-        return new(
-            isnothing(filled) ? nothing : String(filled),
-            isnothing(track) ? nothing : String(track),
-            isnothing(track_start) ? nothing : String(track_start),
-            show_percentage,
-        )
+        any(s -> textwidth(something(s, " ")) != 1, (filled, track, track_start)) &&
+            throw(ArgumentError("The gauge characters must have a display width of 1."))
+        return new(filled, track, track_start, show_percentage)
     end
 end
 
 """
-    struct GaugeStyle
+    struct GaugeStyle <: _ElementOptions
 
 Faces of a [`Gauge`](@ref). Unset fields are taken from the theme.
 
@@ -66,7 +57,7 @@ Faces of a [`Gauge`](@ref). Unset fields are taken from the theme.
 - `label::Union{Nothing, Face}`: Face of the label and of the percentage.
     (**Default**: `nothing`)
 """
-@kwdef struct GaugeStyle
+@kwdef struct GaugeStyle <: _ElementOptions
     filled::Union{Nothing, Face} = nothing
     track::Union{Nothing, Face}  = nothing
     label::Union{Nothing, Face}  = nothing

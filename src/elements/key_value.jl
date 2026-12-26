@@ -7,7 +7,7 @@
 public KeyValue, KeyValueFormat, KeyValueStyle
 
 """
-    struct KeyValueFormat
+    struct KeyValueFormat <: _ElementOptions
 
 Shapes of a [`KeyValue`](@ref). Unset fields are taken from the theme.
 
@@ -21,7 +21,7 @@ Shapes of a [`KeyValue`](@ref). Unset fields are taken from the theme.
     `:r`.
     (**Default**: `nothing`)
 """
-@kwdef struct KeyValueFormat
+@kwdef struct KeyValueFormat <: _ElementOptions
     separator::Union{Nothing, String}     = nothing
     key_alignment::Union{Nothing, Symbol} = nothing
 
@@ -29,12 +29,12 @@ Shapes of a [`KeyValue`](@ref). Unset fields are taken from the theme.
 
     function KeyValueFormat(separator, key_alignment)
         _check_symbol(:key_alignment, key_alignment, (:l, :r))
-        return new(isnothing(separator) ? nothing : String(separator), key_alignment)
+        return new(separator, key_alignment)
     end
 end
 
 """
-    struct KeyValueStyle
+    struct KeyValueStyle <: _ElementOptions
 
 Faces of a [`KeyValue`](@ref). Unset fields are taken from the theme.
 
@@ -49,7 +49,7 @@ Faces of a [`KeyValue`](@ref). Unset fields are taken from the theme.
 - `value::Union{Nothing, Face}`: Face of the values, applied beneath their own styling.
     (**Default**: `nothing`)
 """
-@kwdef struct KeyValueStyle
+@kwdef struct KeyValueStyle <: _ElementOptions
     key::Union{Nothing, Face}       = nothing
     separator::Union{Nothing, Face} = nothing
     value::Union{Nothing, Face}     = nothing

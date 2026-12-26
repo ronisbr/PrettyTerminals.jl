@@ -17,7 +17,7 @@ const _LOG_LEVEL_WIDTH = 7
 const _LOG_SOURCE_WIDTH = 24
 
 """
-    struct LogFormat
+    struct LogFormat <: _ElementOptions
 
 Shapes of a [`LogRecord`](@ref). Unset fields are taken from the theme.
 
@@ -51,15 +51,15 @@ Shapes of a [`LogRecord`](@ref). Unset fields are taken from the theme.
     `:single`, `:rounded`, `:thick`, `:double`, or `:ascii`.
     (**Default**: `nothing`)
 """
-struct LogFormat
-    arrangement::Union{Nothing, Symbol}
-    show_time::Union{Nothing, Bool}
-    show_level::Union{Nothing, Bool}
-    show_source::Union{Nothing, Bool}
-    time_format::Union{Nothing, String}
-    time_unit::Union{Nothing, String}
-    level_labels::Union{Nothing, Vector{Pair{LogLevel, String}}}
-    guides::Union{Nothing, Symbol}
+@kwdef struct LogFormat <: _ElementOptions
+    arrangement::Union{Nothing, Symbol} = nothing
+    show_time::Union{Nothing, Bool} = nothing
+    show_level::Union{Nothing, Bool} = nothing
+    show_source::Union{Nothing, Bool} = nothing
+    time_format::Union{Nothing, String} = nothing
+    time_unit::Union{Nothing, String} = nothing
+    level_labels::Union{Nothing, Vector{Pair{LogLevel, String}}} = nothing
+    guides::Union{Nothing, Symbol} = nothing
 
     # == Constructors ======================================================================
 
@@ -76,47 +76,17 @@ struct LogFormat
         _check_symbol(:arrangement, arrangement, _LOG_ARRANGEMENTS)
         _check_symbol(:guides, guides, keys(_TREE_GUIDES))
 
-        labels = if isnothing(level_labels)
-            nothing
-        else
-            Pair{LogLevel, String}[
-                convert(LogLevel, first(p)) => String(last(p)) for p in level_labels
-            ]
-        end
-
         return new(
             arrangement,
             show_time,
             show_level,
             show_source,
-            isnothing(time_format) ? nothing : String(time_format),
-            isnothing(time_unit) ? nothing : String(time_unit),
-            labels,
+            time_format,
+            time_unit,
+            isnothing(level_labels) ? nothing : Pair{LogLevel, String}[level_labels...],
             guides,
         )
     end
-end
-
-function LogFormat(;
-    arrangement = nothing,
-    show_time = nothing,
-    show_level = nothing,
-    show_source = nothing,
-    time_format = nothing,
-    time_unit = nothing,
-    level_labels = nothing,
-    guides = nothing,
-)
-    return LogFormat(
-        arrangement,
-        show_time,
-        show_level,
-        show_source,
-        time_format,
-        time_unit,
-        level_labels,
-        guides,
-    )
 end
 
 function Base.:(==)(a::LogFormat, b::LogFormat)
@@ -124,7 +94,7 @@ function Base.:(==)(a::LogFormat, b::LogFormat)
 end
 
 """
-    struct LogStyle
+    struct LogStyle <: _ElementOptions
 
 Faces of a [`LogRecord`](@ref). Unset fields are taken from the theme.
 
@@ -155,7 +125,7 @@ The face of a level that is not standard is that of the closest standard level b
 - `source::Union{Nothing, Face}`: Face of the source.
     (**Default**: `nothing`)
 """
-@kwdef struct LogStyle
+@kwdef struct LogStyle <: _ElementOptions
     debug::Union{Nothing, Face}   = nothing
     info::Union{Nothing, Face}    = nothing
     warn::Union{Nothing, Face}    = nothing

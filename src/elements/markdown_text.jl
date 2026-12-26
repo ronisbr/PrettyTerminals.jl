@@ -13,7 +13,7 @@ const _MARKDOWN_CODE_LANGUAGES = (:top, :bottom, :none)
 const _MARKDOWN_UNICODE = Base.ScopedValues.ScopedValue(true)
 
 """
-    struct MarkdownTextFormat
+    struct MarkdownTextFormat <: _ElementOptions
 
 Shapes of a [`MarkdownText`](@ref). Unset fields are taken from the theme.
 
@@ -71,7 +71,7 @@ the package.
     mathematical expression.
     (**Default**: `nothing`)
 """
-@kwdef struct MarkdownTextFormat
+@kwdef struct MarkdownTextFormat <: _ElementOptions
     headings::Union{Nothing, Tuple{Vararg{NamedTuple}}} = nothing
     quote_bar::Union{Nothing, String}                   = nothing
     code_language::Union{Nothing, Symbol}               = nothing
@@ -91,43 +91,14 @@ the package.
 
     # == Constructors ======================================================================
 
-    function MarkdownTextFormat(
-        headings,
-        quote_bar,
-        code_language,
-        code,
-        code_panel,
-        admonition,
-        bullet_list,
-        numbered_list,
-        table,
-        block_quote,
-        rule,
-        image,
-        math,
-    )
+    function MarkdownTextFormat(headings, quote_bar, code_language, keywords...)
         _check_symbol(:code_language, code_language, _MARKDOWN_CODE_LANGUAGES)
-
-        return new(
-            headings,
-            isnothing(quote_bar) ? nothing : String(quote_bar),
-            code_language,
-            code,
-            code_panel,
-            admonition,
-            bullet_list,
-            numbered_list,
-            table,
-            block_quote,
-            rule,
-            image,
-            math,
-        )
+        return new(headings, quote_bar, code_language, keywords...)
     end
 end
 
 """
-    struct MarkdownTextStyle
+    struct MarkdownTextStyle <: _ElementOptions
 
 Faces of the inline constructs and of the quotes of a [`MarkdownText`](@ref). The faces of
 the headings are in the keywords of each level, in the field `headings` of
@@ -151,7 +122,7 @@ theme.
 - `quote_text::Union{Nothing, Face}`: Face of the content of block quotes.
     (**Default**: `nothing`)
 """
-@kwdef struct MarkdownTextStyle
+@kwdef struct MarkdownTextStyle <: _ElementOptions
     bold::Union{Nothing, Face}       = nothing
     italic::Union{Nothing, Face}     = nothing
     code::Union{Nothing, Face}       = nothing

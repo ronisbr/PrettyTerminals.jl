@@ -75,7 +75,7 @@ const _KITTY_DIACRITICS = UInt32[
 #! format: on
 
 """
-    struct ImageFormat
+    struct ImageFormat <: _ElementOptions
 
 Options of an [`Image`](@ref). Unset fields are taken from the theme.
 
@@ -100,7 +100,7 @@ Options of an [`Image`](@ref). Unset fields are taken from the theme.
     `:ascii`.
     (**Default**: `nothing`)
 """
-@kwdef struct ImageFormat
+@kwdef struct ImageFormat <: _ElementOptions
     graphics::Union{Nothing, Symbol} = nothing
     fit::Union{Nothing, Symbol}      = nothing
     border::Union{Nothing, Symbol}   = nothing
@@ -117,7 +117,7 @@ Options of an [`Image`](@ref). Unset fields are taken from the theme.
 end
 
 """
-    struct ImageStyle
+    struct ImageStyle <: _ElementOptions
 
 Faces of an [`Image`](@ref). Unset fields are taken from the theme.
 
@@ -133,7 +133,7 @@ Faces of an [`Image`](@ref). Unset fields are taken from the theme.
 - `caption::Union{Nothing, Face}`: Face of the caption.
     (**Default**: `nothing`)
 """
-@kwdef struct ImageStyle
+@kwdef struct ImageStyle <: _ElementOptions
     alt::Union{Nothing, Face}     = nothing
     border::Union{Nothing, Face}  = nothing
     caption::Union{Nothing, Face} = nothing

@@ -18,7 +18,7 @@ const _PROGRESS_COLUMNS = (
 ############################################################################################
 
 """
-    struct ProgressFormat
+    struct ProgressFormat <: _ElementOptions
 
 Shapes of a [`ProgressLine`](@ref), and therefore of [`ProgressBar`](@ref) and
 [`Spinner`](@ref). Unset fields are taken from the theme.
@@ -50,58 +50,39 @@ Shapes of a [`ProgressLine`](@ref), and therefore of [`ProgressBar`](@ref) and
     finished.
     (**Default**: `nothing`)
 """
-struct ProgressFormat
-    columns::Union{Nothing, Vector{Symbol}}
-    filled::Union{Nothing, String}
-    track::Union{Nothing, String}
-    track_start::Union{Nothing, String}
-    spinner_frames::Union{Nothing, Vector{String}}
-    spinner_interval::Union{Nothing, Float64}
-    done_mark::Union{Nothing, String}
+@kwdef struct ProgressFormat <: _ElementOptions
+    columns::Union{Nothing, Vector{Symbol}}        = nothing
+    filled::Union{Nothing, String}                 = nothing
+    track::Union{Nothing, String}                  = nothing
+    track_start::Union{Nothing, String}            = nothing
+    spinner_frames::Union{Nothing, Vector{String}} = nothing
+    spinner_interval::Union{Nothing, Float64}      = nothing
+    done_mark::Union{Nothing, String}              = nothing
 
     # == Constructors ======================================================================
 
     function ProgressFormat(
         columns, filled, track, track_start, spinner_frames, spinner_interval, done_mark
     )
-        if !isnothing(columns)
-            for c in columns
-                _check_symbol(:columns, c, _PROGRESS_COLUMNS)
-            end
-        end
+        foreach(c -> _check_symbol(:columns, c, _PROGRESS_COLUMNS), something(columns, ()))
 
         !isnothing(spinner_frames) &&
             isempty(spinner_frames) &&
             throw(ArgumentError("The spinner must have at least one frame."))
-
-        !isnothing(spinner_interval) &&
-            spinner_interval <= 0 &&
+        something(spinner_interval, 1) <= 0 &&
             throw(ArgumentError("The spinner interval must be greater than 0."))
 
+        # The vectors are copied so that the format does not change with those of the user.
         return new(
             isnothing(columns) ? nothing : collect(Symbol, columns),
-            isnothing(filled) ? nothing : String(filled),
-            isnothing(track) ? nothing : String(track),
-            isnothing(track_start) ? nothing : String(track_start),
+            filled,
+            track,
+            track_start,
             isnothing(spinner_frames) ? nothing : collect(String, spinner_frames),
-            isnothing(spinner_interval) ? nothing : Float64(spinner_interval),
-            isnothing(done_mark) ? nothing : String(done_mark),
+            spinner_interval,
+            done_mark,
         )
     end
-end
-
-function ProgressFormat(;
-    columns = nothing,
-    filled = nothing,
-    track = nothing,
-    track_start = nothing,
-    spinner_frames = nothing,
-    spinner_interval = nothing,
-    done_mark = nothing,
-)
-    return ProgressFormat(
-        columns, filled, track, track_start, spinner_frames, spinner_interval, done_mark
-    )
 end
 
 function Base.:(==)(a::ProgressFormat, b::ProgressFormat)
@@ -109,7 +90,7 @@ function Base.:(==)(a::ProgressFormat, b::ProgressFormat)
 end
 
 """
-    struct ProgressStyle
+    struct ProgressStyle <: _ElementOptions
 
 Faces of a [`ProgressLine`](@ref). Unset fields are taken from the theme.
 
@@ -130,7 +111,7 @@ Faces of a [`ProgressLine`](@ref). Unset fields are taken from the theme.
 - `time::Union{Nothing, Face}`: Face of the elapsed and remaining times.
     (**Default**: `nothing`)
 """
-@kwdef struct ProgressStyle
+@kwdef struct ProgressStyle <: _ElementOptions
     filled::Union{Nothing, Face}      = nothing
     track::Union{Nothing, Face}       = nothing
     spinner::Union{Nothing, Face}     = nothing

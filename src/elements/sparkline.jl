@@ -8,7 +8,7 @@ public Sparkline, SparklineFormat, SparklineStyle
 public sparkline_format__blocks, sparkline_format__ascii
 
 """
-    struct SparklineFormat
+    struct SparklineFormat <: _ElementOptions
 
 Shapes of a [`Sparkline`](@ref). Unset fields are taken from the theme.
 
@@ -20,7 +20,7 @@ Shapes of a [`Sparkline`](@ref). Unset fields are taken from the theme.
     highest. Each one must have a display width of 1.
     (**Default**: `nothing`)
 """
-@kwdef struct SparklineFormat
+@kwdef struct SparklineFormat <: _ElementOptions
     levels::Union{Nothing, String} = nothing
 
     # == Constructors ======================================================================
@@ -39,7 +39,7 @@ Shapes of a [`Sparkline`](@ref). Unset fields are taken from the theme.
 end
 
 """
-    struct SparklineStyle
+    struct SparklineStyle <: _ElementOptions
 
 Faces of a [`Sparkline`](@ref). Unset fields are taken from the theme.
 
@@ -50,7 +50,7 @@ Faces of a [`Sparkline`](@ref). Unset fields are taken from the theme.
 - `line::Union{Nothing, Face}`: Face of the sparkline.
     (**Default**: `nothing`)
 """
-@kwdef struct SparklineStyle
+@kwdef struct SparklineStyle <: _ElementOptions
     line::Union{Nothing, Face} = nothing
 end
 

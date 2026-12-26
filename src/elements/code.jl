@@ -7,7 +7,7 @@
 public Code, CodeFormat, CodeStyle
 
 """
-    struct CodeFormat
+    struct CodeFormat <: _ElementOptions
 
 Shapes of a [`Code`](@ref). Unset fields are taken from the theme.
 
@@ -20,22 +20,21 @@ Shapes of a [`Code`](@ref). Unset fields are taken from the theme.
 - `tab_width::Union{Nothing, Int}`: Number of spaces that replace each tab.
     (**Default**: `nothing`)
 """
-@kwdef struct CodeFormat
+@kwdef struct CodeFormat <: _ElementOptions
     line_numbers::Union{Nothing, Bool} = nothing
     tab_width::Union{Nothing, Int}     = nothing
 
     # == Constructors ======================================================================
 
     function CodeFormat(line_numbers, tab_width)
-        !isnothing(tab_width) &&
-            tab_width < 0 &&
+        something(tab_width, 0) < 0 &&
             throw(ArgumentError("The tab width must not be negative."))
         return new(line_numbers, tab_width)
     end
 end
 
 """
-    struct CodeStyle
+    struct CodeStyle <: _ElementOptions
 
 Faces of a [`Code`](@ref). Unset fields are taken from the theme.
 
@@ -49,7 +48,7 @@ Faces of a [`Code`](@ref). Unset fields are taken from the theme.
     only a background color.
     (**Default**: `nothing`)
 """
-@kwdef struct CodeStyle
+@kwdef struct CodeStyle <: _ElementOptions
     line_number::Union{Nothing, Face} = nothing
     background::Union{Nothing, Face}  = nothing
 end

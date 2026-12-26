@@ -52,51 +52,14 @@ function Base.show(io::IO, ctx::RenderContext)
 end
 
 # Every format and style type shows only the fields that are set.
-for T in (
-    :BadgeFormat,
-    :BadgeStyle,
-    :BarFormat,
-    :BarStyle,
-    :CodeFormat,
-    :CodeStyle,
-    :GaugeFormat,
-    :GaugeStyle,
-    :HStackFormat,
-    :HStackStyle,
-    :KeyValueFormat,
-    :KeyValueStyle,
-    :ListFormat,
-    :ListStyle,
-    :LogFormat,
-    :LogStyle,
-    :MarkdownTextFormat,
-    :MarkdownTextStyle,
-    :PanelFormat,
-    :PanelStyle,
-    :ProgressFormat,
-    :ProgressStyle,
-    :RuleFormat,
-    :RuleStyle,
-    :SparklineFormat,
-    :SparklineStyle,
-    :TextBlockStyle,
-    :TreeFormat,
-    :TreeStyle,
-    :VStackFormat,
-    :VStackStyle,
-)
-    @eval function Base.show(io::IO, obj::$T)
-        _show_fields(io, obj, nothing)
-        return nothing
-    end
+function Base.show(io::IO, options::_ElementOptions)
+    _show_fields(io, options, nothing)
+    return nothing
 end
 
 ############################################################################################
 #                                    Private Functions                                     #
 ############################################################################################
-
-# Layout with every field at its default.
-const _DEFAULT_LAYOUT = Layout()
 
 """
     _show_fields(io::IO, obj, reference) -> Nothing

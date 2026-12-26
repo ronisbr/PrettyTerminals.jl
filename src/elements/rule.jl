@@ -8,7 +8,7 @@ public Rule, RuleFormat, RuleStyle
 public rule_format__single, rule_format__double, rule_format__thick, rule_format__ascii
 
 """
-    struct RuleFormat
+    struct RuleFormat <: _ElementOptions
 
 Shapes of a [`Rule`](@ref). Unset fields are taken from the theme.
 
@@ -21,7 +21,7 @@ Shapes of a [`Rule`](@ref). Unset fields are taken from the theme.
 - `title_alignment::Union{Nothing, Symbol}`: Position of the title: `:l`, `:c`, or `:r`.
     (**Default**: `nothing`)
 """
-@kwdef struct RuleFormat
+@kwdef struct RuleFormat <: _ElementOptions
     line::Union{Nothing, Symbol}            = nothing
     title_alignment::Union{Nothing, Symbol} = nothing
 
@@ -35,7 +35,7 @@ Shapes of a [`Rule`](@ref). Unset fields are taken from the theme.
 end
 
 """
-    struct RuleStyle
+    struct RuleStyle <: _ElementOptions
 
 Faces of a [`Rule`](@ref). Unset fields are taken from the theme.
 
@@ -48,7 +48,7 @@ Faces of a [`Rule`](@ref). Unset fields are taken from the theme.
 - `title::Union{Nothing, Face}`: Face of the title.
     (**Default**: `nothing`)
 """
-@kwdef struct RuleStyle
+@kwdef struct RuleStyle <: _ElementOptions
     line::Union{Nothing, Face}  = nothing
     title::Union{Nothing, Face} = nothing
 end
