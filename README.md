@@ -4,6 +4,13 @@
 
 # PrettyTerminals.jl
 
+[![CI](https://img.shields.io/github/actions/workflow/status/ronisbr/PrettyTerminals.jl/ci.yml?style=flat-square&logo=githubactions&logoColor=white&labelColor=475569&label=CI)](https://github.com/ronisbr/PrettyTerminals.jl/actions/workflows/ci.yml)
+[![Codecov](https://img.shields.io/codecov/c/github/ronisbr/PrettyTerminals.jl?style=flat-square&logo=codecov&logoColor=white&labelColor=475569)](https://codecov.io/gh/ronisbr/PrettyTerminals.jl)
+[![docs-stable](https://img.shields.io/badge/docs-stable-16A34A?style=flat-square&logo=gitbook&logoColor=white&labelColor=475569)][docs-stable-url]
+[![docs-dev](https://img.shields.io/badge/docs-dev-D97706?style=flat-square&logo=gitbook&logoColor=white&labelColor=475569)][docs-dev-url]
+[![Code Style: Blue](https://img.shields.io/badge/code%20style-Blue-4495D1?style=flat-square&logo=julia&logoColor=white&labelColor=475569)](https://github.com/invenia/BlueStyle)
+[![License](https://img.shields.io/github/license/ronisbr/PrettyTerminals.jl?style=flat-square&logo=readme&logoColor=white&labelColor=475569&color=0284C7)](https://github.com/ronisbr/PrettyTerminals.jl/blob/main/LICENSE.txt)
+
 PrettyTerminals.jl shows information on the terminal in a modern, structured way: panels,
 rules, trees, lists, key-value blocks, tables, Markdown, code, bars, live regions, progress
 bars, and logs. It belongs to the [PrettyTables.jl](https://github.com/ronisbr/PrettyTables.jl)
@@ -103,3 +110,6 @@ are rendered by PrettyTables.jl.
 
 Only the latest stable release of Julia is supported, which is currently the 1.13 series.
 The `julia` compatibility bound is raised whenever a new stable release appears.
+
+[docs-dev-url]: https://ronisbr.github.io/PrettyTerminals.jl/dev
+[docs-stable-url]: https://ronisbr.github.io/PrettyTerminals.jl/stable
