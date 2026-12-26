@@ -9,8 +9,14 @@ public MarkdownText, MarkdownTextFormat, MarkdownTextStyle, markdown_text_format
 # Valid positions of the language of a code block.
 const _MARKDOWN_CODE_LANGUAGES = (:top, :bottom, :none)
 
-# Whether the document being converted is shown with Unicode characters.
-const _MARKDOWN_UNICODE = Base.ScopedValues.ScopedValue(true)
+# Parts of a line of Markdown that matter to the conversion of the dollar signs. The groups
+# are possessive (`++` and `*+`), because backtracking fails in very long expressions.
+const _MARKDOWN_DOLLARS = r"""
+      \\.                                # Escaped character
+    | (`++) (?: .*? (?<!`) \1 (?!`) )?  # Code up to the same number of backticks
+    | \$ (?![\s0-9$]) (?: [^\\$]++ | \\. | (?<=\s) \$ )*+ (?<!\s) \$  # Expression
+    | \$                                # Any other dollar sign
+    """sx
 
 """
     struct MarkdownTextFormat <: _ElementOptions
@@ -274,6 +280,27 @@ end
 ############################################################################################
 
 """
+    struct _MarkdownOptions
+
+Options with which the blocks of a document are converted to elements.
+
+# Fields
+
+- `format::MarkdownTextFormat`: Resolved format.
+- `style::MarkdownTextStyle`: Resolved style.
+- `image_root::String`: Directory against which the relative paths of the images are
+    resolved.
+- `unicode::Bool`: Whether the expressions inside the sentences are converted to Unicode
+    text.
+"""
+struct _MarkdownOptions
+    format::MarkdownTextFormat
+    style::MarkdownTextStyle
+    image_root::String
+    unicode::Bool
+end
+
+"""
     struct _MarkdownQuote <: AbstractElement
 
 Internal element that draws a bar to the left of every line of another element. It is used
@@ -324,35 +351,26 @@ style resolved for the context `ctx`. The tree is cached in the context.
 """
 function _markdown__tree(el::MarkdownText, ctx::RenderContext)
     return get!(ctx._cache, el) do
-        fmt = themed_format(el, ctx)
-        sty = themed_style(el, ctx)
-
-        # The expressions inside the sentences are converted to Unicode text only if the
-        # context supports it.
-        return Base.ScopedValues.with(_MARKDOWN_UNICODE => ctx.unicode) do
-            return _markdown__blocks(
-                el.content.content, fmt, sty, el.image_root
-            )
-        end
+        options = _MarkdownOptions(
+            themed_format(el, ctx), themed_style(el, ctx), el.image_root, ctx.unicode
+        )
+        return _markdown__blocks(el.content.content, options)
     end::AbstractElement
 end
 
 """
-    _markdown__blocks(blocks, fmt::MarkdownTextFormat, sty::MarkdownTextStyle, root::String; kwargs...) -> AbstractElement
+    _markdown__blocks(blocks, options::_MarkdownOptions; kwargs...) -> AbstractElement
 
-Convert the vector of Markdown `blocks` to one element, using the resolved format `fmt`
-and style `sty`. Several blocks are stacked. The relative paths of the images are resolved
-against the directory `root`.
+Convert the vector of Markdown `blocks` to one element, using the `options`. Several blocks
+are stacked.
 
 # Keywords
 
 - `gap::Int`: Number of blank lines between consecutive blocks.
     (**Default**: 1)
 """
-function _markdown__blocks(
-    blocks, fmt::MarkdownTextFormat, sty::MarkdownTextStyle, root::String; gap::Int = 1
-)
-    children = AbstractElement[_markdown__block(b, fmt, sty, root) for b in blocks]
+function _markdown__blocks(blocks, options::_MarkdownOptions; gap::Int = 1)
+    children = AbstractElement[_markdown__block(b, options) for b in blocks]
     length(children) == 1 && return only(children)
 
     # The stack takes the width offered by its container so that blocks with a `Fill` width,
@@ -361,36 +379,33 @@ function _markdown__blocks(
 end
 
 """
-    _markdown__block(block, fmt::MarkdownTextFormat, sty::MarkdownTextStyle, root::String) -> AbstractElement
+    _markdown__block(block, options::_MarkdownOptions) -> AbstractElement
 
-Convert one Markdown `block` to an element, using the resolved format `fmt` and style
-`sty`. The relative paths of the images are resolved against the directory `root`.
-Constructs without a dedicated conversion are shown as plain Markdown text.
+Convert one Markdown `block` to an element, using the `options`. Constructs without a
+dedicated conversion are shown as plain Markdown text.
 """
-function _markdown__block(
-    block::Markdown.MD, fmt::MarkdownTextFormat, sty::MarkdownTextStyle, root::String
-)
+function _markdown__block(block::Markdown.MD, options::_MarkdownOptions)
     # A docstring has the path of the file in which it was written. Hence, the relative
     # paths of its images are resolved against the directory of that file, unless a
     # directory was selected.
     path = get(block.meta, :path, nothing)
 
-    if isempty(root) && path isa AbstractString && isabspath(path)
-        root = dirname(path)
+    if isempty(options.image_root) && path isa AbstractString && isabspath(path)
+        options = _MarkdownOptions(
+            options.format, options.style, dirname(path), options.unicode
+        )
     end
 
     # A document inside another one, as in the documentation of a function with several
     # methods, is converted as its blocks.
-    return _markdown__blocks(block.content, fmt, sty, root)
+    return _markdown__blocks(block.content, options)
 end
 
-function _markdown__block(
-    block::Markdown.Header{N}, fmt::MarkdownTextFormat, sty::MarkdownTextStyle, ::String
-) where {N}
-    text = _markdown__inline(block.text, sty)
+function _markdown__block(block::Markdown.Header{N}, options::_MarkdownOptions) where {N}
+    text = _markdown__inline(block.text, options)
 
     # Levels beyond the length of the tuple use its last entry.
-    levels   = fmt.headings
+    levels   = options.format.headings
     keywords = isempty(levels) ? (;) : levels[min(N, length(levels))]
 
     # A heading in a rule takes the width of the document.
@@ -400,9 +415,7 @@ function _markdown__block(
     return Heading(text; width = Fill(), keywords...)
 end
 
-function _markdown__block(
-    block::Markdown.Paragraph, fmt::MarkdownTextFormat, sty::MarkdownTextStyle, root::String
-)
+function _markdown__block(block::Markdown.Paragraph, options::_MarkdownOptions)
     content = block.content
 
     # A paragraph that has only an image is shown as that image. Images inside a sentence
@@ -422,21 +435,19 @@ function _markdown__block(
         end
 
         # Images are never downloaded; hence, an address is shown as a missing image.
-        path = if occursin("://", url) || isabspath(url) || isempty(root)
+        path = if occursin("://", url) || isabspath(url) || isempty(options.image_root)
             url
         else
-            joinpath(root, url)
+            joinpath(options.image_root, url)
         end
 
-        return Image(path; alt, caption, fmt.image...)
+        return Image(path; alt, caption, options.format.image...)
     end
 
-    return TextBlock(_markdown__inline(content, sty))
+    return TextBlock(_markdown__inline(content, options))
 end
 
-function _markdown__block(
-    block::Markdown.Code, fmt::MarkdownTextFormat, ::MarkdownTextStyle, ::String
-)
+function _markdown__block(block::Markdown.Code, options::_MarkdownOptions)
     language = isempty(block.language) ? nothing : block.language
 
     # Every block without a language in a docstring is marked as Julia code by the parser
@@ -446,88 +457,72 @@ function _markdown__block(
         language = nothing
     end
 
-    code = Code(block.code; language, fmt.code...)
+    code = Code(block.code; language, options.format.code...)
 
     # The language is the title or the subtitle of the panel, according to the format. The
     # keywords of the format come last; hence, they have precedence.
-    title    = fmt.code_language === :top ? language : nothing
-    subtitle = fmt.code_language === :bottom ? language : nothing
+    title    = options.format.code_language === :top ? language : nothing
+    subtitle = options.format.code_language === :bottom ? language : nothing
 
-    return Panel(code; title, subtitle, fmt.code_panel...)
+    return Panel(code; title, subtitle, options.format.code_panel...)
 end
 
-function _markdown__block(
-    block::Markdown.List, fmt::MarkdownTextFormat, sty::MarkdownTextStyle, root::String
-)
+function _markdown__block(block::Markdown.List, options::_MarkdownOptions)
     # The blocks of an item are separated by blank lines only in loose lists.
     gap     = block.loose ? 1 : 0
-    convert = item -> _markdown__blocks(item, fmt, sty, root; gap)
+    convert = item -> _markdown__blocks(item, options; gap)
     items   = AbstractElement[convert(item) for item in block.items]
 
     if block.ordered >= 0
-        return List(items; marker = :number, width = Fill(), fmt.numbered_list...)
+        return List(
+            items; marker = :number, width = Fill(), options.format.numbered_list...
+        )
     end
 
-    return List(items; marker = :bullet, width = Fill(), fmt.bullet_list...)
+    return List(items; marker = :bullet, width = Fill(), options.format.bullet_list...)
 end
 
-function _markdown__block(
-    block::Markdown.BlockQuote,
-    fmt::MarkdownTextFormat,
-    sty::MarkdownTextStyle,
-    root::String,
-)
+function _markdown__block(block::Markdown.BlockQuote, options::_MarkdownOptions)
     return _MarkdownQuote(
-        _markdown__blocks(block.content, fmt, sty, root),
-        Layout(; width = Fill(), fmt.block_quote...),
+        _markdown__blocks(block.content, options),
+        Layout(; width = Fill(), options.format.block_quote...),
         nothing,
         nothing,
-        _apply_face(fmt.quote_bar, sty.quote_bar),
-        sty.quote_text,
+        _apply_face(options.format.quote_bar, options.style.quote_bar),
+        options.style.quote_text,
     )
 end
 
-function _markdown__block(
-    block::Markdown.LaTeX, fmt::MarkdownTextFormat, ::MarkdownTextStyle, ::String
-)
-    return Math(block.formula; fmt.math...)
+function _markdown__block(block::Markdown.LaTeX, options::_MarkdownOptions)
+    return Math(block.formula; options.format.math...)
 end
 
-function _markdown__block(
-    ::Markdown.HorizontalRule, fmt::MarkdownTextFormat, ::MarkdownTextStyle, ::String
-)
-    return Rule(; fmt.rule...)
+function _markdown__block(::Markdown.HorizontalRule, options::_MarkdownOptions)
+    return Rule(; options.format.rule...)
 end
 
-function _markdown__block(
-    block::Markdown.Admonition,
-    fmt::MarkdownTextFormat,
-    sty::MarkdownTextStyle,
-    root::String,
-)
+function _markdown__block(block::Markdown.Admonition, options::_MarkdownOptions)
     title = isempty(block.title) ? uppercasefirst(block.category) : block.title
-    return Panel(_markdown__blocks(block.content, fmt, sty, root); title, fmt.admonition...)
+    return Panel(
+        _markdown__blocks(block.content, options); title, options.format.admonition...
+    )
 end
 
-function _markdown__block(
-    block::Markdown.Table, fmt::MarkdownTextFormat, sty::MarkdownTextStyle, ::String
-)
+function _markdown__block(block::Markdown.Table, options::_MarkdownOptions)
     rows = block.rows
     isempty(rows) && return TextBlock("")
 
     # The first row holds the column labels.
     ncols  = maximum(length, rows)
-    cell   = (row, j) -> j <= length(row) ? _markdown__inline(row[j], sty).string : ""
+    cell   = (row, j) -> j <= length(row) ? _markdown__inline(row[j], options).string : ""
     labels = String[cell(first(rows), j) for j in 1:ncols]
     data   = String[cell(rows[i], j) for i in 2:length(rows), j in 1:ncols]
     align  = Symbol[j <= length(block.align) ? block.align[j] : :l for j in 1:ncols]
 
-    return Table(data; column_labels = labels, alignment = align, fmt.table...)
+    return Table(data; column_labels = labels, alignment = align, options.format.table...)
 end
 
-function _markdown__block(
-    block::REPL.Message, ::MarkdownTextFormat, ::MarkdownTextStyle, ::String
-)
+function _markdown__block(block::REPL.Message, options::_MarkdownOptions)
     # The help mode of the REPL adds messages to the documentation, such as the one about
     # the extended help, with the color and the weight in which they are printed.
     fmt   = block.fmt isa NamedTuple ? block.fmt : (;)
@@ -543,9 +538,7 @@ function _markdown__block(
     return TextBlock(_apply_face(_styled(string(block.msg)), face))
 end
 
-function _markdown__block(
-    @nospecialize(block), ::MarkdownTextFormat, ::MarkdownTextStyle, ::String
-)
+function _markdown__block(@nospecialize(block), options::_MarkdownOptions)
     return TextBlock(chomp(Markdown.plain(block)))
 end
 
@@ -640,152 +633,64 @@ digit, and the closing one must not follow a space. Inline code is not changed, 
 other dollar signs are escaped.
 """
 function _markdown__convert_inline_dollars(line::AbstractString)
-    occursin('$', line) || return String(line)
-
-    chars = collect(line)
-    buf   = IOBuffer()
-    n     = length(chars)
-    i     = 1
-
-    while i <= n
-        c = chars[i]
-
-        # An escaped character is copied with its backslash.
-        if c == '\\' && i < n
-            print(buf, c, chars[i + 1])
-            i += 2
-            continue
-        end
-
-        # Inline code: everything up to the same number of backticks is copied.
-        if c == '`'
-            j = i
-
-            while j <= n && chars[j] == '`'
-                j += 1
-            end
-
-            ticks = j - i
-            stop  = nothing
-            k     = j
-
-            while k <= n
-                if chars[k] == '`'
-                    m = k
-
-                    while m <= n && chars[m] == '`'
-                        m += 1
-                    end
-
-                    if m - k == ticks
-                        stop = m - 1
-                        break
-                    end
-
-                    k = m
-                else
-                    k += 1
-                end
-            end
-
-            stop = something(stop, j - 1)
-            print(buf, String(chars[i:stop]))
-            i = stop + 1
-            continue
-        end
-
-        if c == '$'
-            stop = nothing
-
-            if i < n &&
-                !isspace(chars[i + 1]) &&
-                !isdigit(chars[i + 1]) &&
-                chars[i + 1] != '$'
-                k = i + 1
-
-                while k <= n
-                    if chars[k] == '\\'
-                        k += 2
-                        continue
-                    end
-
-                    if chars[k] == '$' && !isspace(chars[k - 1])
-                        stop = k
-                        break
-                    end
-
-                    k += 1
-                end
-            end
-
-            if isnothing(stop)
-                print(buf, "\\\$")
-                i += 1
-            else
-                print(buf, "``", String(chars[(i + 1):(stop - 1)]), "``")
-                i = stop + 1
-            end
-
-            continue
-        end
-
-        print(buf, c)
-        i += 1
+    convert = part -> begin
+        startswith(part, '$') || return part
+        return part == "\$" ? "\\\$" : "``" * chop(part; head = 1) * "``"
     end
 
-    return String(take!(buf))
+    return replace(line, _MARKDOWN_DOLLARS => convert)
 end
 
 """
-    _markdown__inline(content, sty::MarkdownTextStyle) -> StyledLine
+    _markdown__inline(content, options::_MarkdownOptions) -> StyledLine
 
 Convert the inline Markdown `content`, a single node or a vector of nodes, to styled text
-using the resolved style `sty`.
+using the `options`.
 """
-function _markdown__inline(content::AbstractVector, sty::MarkdownTextStyle)
-    return _concat_all(Any[_markdown__inline(c, sty) for c in content])
+function _markdown__inline(content::AbstractVector, options::_MarkdownOptions)
+    return _concat_all(Any[_markdown__inline(c, options) for c in content])
 end
 
-function _markdown__inline(text::AbstractString, ::MarkdownTextStyle)
+function _markdown__inline(text::AbstractString, ::_MarkdownOptions)
     # The parser keeps the indentation of the lines of a paragraph that continue the first
     # one, as in the items of a list. Spaces have no meaning in Markdown beyond the first.
     return _styled(replace(text, r"[ \t]{2,}" => " "))
 end
 
-function _markdown__inline(node::Markdown.Bold, sty::MarkdownTextStyle)
-    return _apply_face(_markdown__inline(node.text, sty), sty.bold)
+function _markdown__inline(node::Markdown.Bold, options::_MarkdownOptions)
+    return _apply_face(_markdown__inline(node.text, options), options.style.bold)
 end
 
-function _markdown__inline(node::Markdown.Italic, sty::MarkdownTextStyle)
-    return _apply_face(_markdown__inline(node.text, sty), sty.italic)
+function _markdown__inline(node::Markdown.Italic, options::_MarkdownOptions)
+    return _apply_face(_markdown__inline(node.text, options), options.style.italic)
 end
 
-function _markdown__inline(node::Markdown.Code, sty::MarkdownTextStyle)
-    return _apply_face(node.code, sty.code)
+function _markdown__inline(node::Markdown.Code, options::_MarkdownOptions)
+    return _apply_face(node.code, options.style.code)
 end
 
-function _markdown__inline(node::Markdown.LaTeX, sty::MarkdownTextStyle)
+function _markdown__inline(node::Markdown.LaTeX, options::_MarkdownOptions)
     # An expression inside a sentence is one line of text. Without Unicode, it is the
     # source.
-    _MARKDOWN_UNICODE[] || return _apply_face(node.formula, sty.code)
+    options.unicode || return _apply_face(node.formula, options.style.code)
 
     text = _latex_to_unicode(node.formula; inline = true)
 
-    return _apply_face(text, sty.code)
+    return _apply_face(text, options.style.code)
 end
 
-function _markdown__inline(node::Markdown.Link, sty::MarkdownTextStyle)
-    text = _apply_face(_markdown__inline(node.text, sty), sty.link)
+function _markdown__inline(node::Markdown.Link, options::_MarkdownOptions)
+    text = _apply_face(_markdown__inline(node.text, options), options.style.link)
     return text.string == node.url ? text : _concat(text, " (", node.url, ")")
 end
 
-function _markdown__inline(node::Markdown.Image, ::MarkdownTextStyle)
+function _markdown__inline(node::Markdown.Image, ::_MarkdownOptions)
     return _styled(isempty(node.alt) ? node.url : node.alt)
 end
 
-_markdown__inline(::Markdown.LineBreak, ::MarkdownTextStyle) = _styled("\n")
+_markdown__inline(::Markdown.LineBreak, ::_MarkdownOptions) = _styled("\n")
 
-function _markdown__inline(@nospecialize(node), ::MarkdownTextStyle)
+function _markdown__inline(@nospecialize(node), ::_MarkdownOptions)
     return _styled(chomp(Markdown.plain(node)))
 end
 

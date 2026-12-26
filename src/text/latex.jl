@@ -524,10 +524,7 @@ empty.
 """
 function _latex__read_group(parser::_LatexParser, i::Int)
     chars = parser.chars
-
-    while i <= length(chars) && isspace(chars[i])
-        i += 1
-    end
+    i     = _latex__skip_spaces(parser, i)
 
     (i <= length(chars) && chars[i] == '{') || return "", i
 
@@ -552,10 +549,7 @@ Return it and the index after it. The delimiter `.` is empty.
 """
 function _latex__read_delimiter(parser::_LatexParser, i::Int)
     chars = parser.chars
-
-    while i <= length(chars) && isspace(chars[i])
-        i += 1
-    end
+    i     = _latex__skip_spaces(parser, i)
 
     i > length(chars) && return "", i
 
@@ -566,6 +560,15 @@ function _latex__read_delimiter(parser::_LatexParser, i::Int)
     end
 
     return (chars[i] == '.' ? "" : string(chars[i])), i + 1
+end
+
+"""
+    _latex__skip_spaces(parser::_LatexParser, i::Int) -> Int
+
+Return the index of the first character that is not a space from the index `i`.
+"""
+function _latex__skip_spaces(parser::_LatexParser, i::Int)
+    return something(findnext(!isspace, parser.chars, i), length(parser.chars) + 1)
 end
 
 """
@@ -596,10 +599,7 @@ result and the index after the argument.
 """
 function _latex__argument(parser::_LatexParser, i::Int)
     chars = parser.chars
-
-    while i <= length(chars) && isspace(chars[i])
-        i += 1
-    end
+    i     = _latex__skip_spaces(parser, i)
 
     i > length(chars) && return _LatexBox(""), i
 

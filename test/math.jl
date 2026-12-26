@@ -383,6 +383,12 @@
             "a\n\n```math\nx\n```\n\nb"
         @test PT._markdown__convert_dollars("\$\$\nnever closed") ==
             "\\\$\\\$\nnever closed"
+        @test PT._markdown__convert_dollars(raw"$a \$ b$ and ` $y$") ==
+            raw"``a \$ b`` and ` ``y``"
+
+        # The length of an expression is not limited.
+        long = "a + b "^50_000 * "c"
+        @test PT._markdown__convert_dollars("\$$long\$") == "``$long``"
 
         @test render_string(PT.MarkdownText("An ``x^2`` here."); unicode = false) ==
             "An x^2 here.\n"

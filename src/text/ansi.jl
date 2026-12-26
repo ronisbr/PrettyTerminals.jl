@@ -6,11 +6,17 @@
 #
 ############################################################################################
 
-# Names of the eight basic ANSI colors, in the order of their codes.
-const _ANSI_COLORS = (:black, :red, :green, :yellow, :blue, :magenta, :cyan, :white)
-
-# Names of the eight bright ANSI colors, in the order of their codes.
-const _ANSI_BRIGHT_COLORS = (
+# Names of the basic ANSI colors, in the order of their codes: first the eight normal ones and
+# then the eight bright ones.
+const _ANSI_COLORS = (
+    :black,
+    :red,
+    :green,
+    :yellow,
+    :blue,
+    :magenta,
+    :cyan,
+    :white,
     :bright_black,
     :bright_red,
     :bright_green,
@@ -19,6 +25,28 @@ const _ANSI_BRIGHT_COLORS = (
     :bright_magenta,
     :bright_cyan,
     :bright_white,
+)
+
+# Attribute of a face that is changed by each code of the select graphic rendition sequences,
+# with its value, which is `nothing` if the code removes the attribute.
+const _ANSI_ATTRIBUTES = Dict{Int, Tuple{Symbol, Any}}(
+    1 => (:weight, :bold),
+    2 => (:weight, :light),
+    3 => (:slant, :italic),
+    4 => (:underline, true),
+    7 => (:inverse, true),
+    9 => (:strikethrough, true),
+    22 => (:weight, nothing),
+    23 => (:slant, nothing),
+    24 => (:underline, nothing),
+    27 => (:inverse, nothing),
+    29 => (:strikethrough, nothing),
+    39 => (:foreground, nothing),
+    49 => (:background, nothing),
+    ((29 + k) => (:foreground, _ANSI_COLORS[k]) for k in 1:8)...,
+    ((39 + k) => (:background, _ANSI_COLORS[k]) for k in 1:8)...,
+    ((81 + k) => (:foreground, _ANSI_COLORS[k]) for k in 9:16)...,
+    ((91 + k) => (:background, _ANSI_COLORS[k]) for k in 9:16)...,
 )
 
 """
@@ -107,40 +135,9 @@ function _ansi__apply_sgr!(state::Dict{Symbol, Any}, parameters::AbstractString)
 
         if code == 0
             empty!(state)
-        elseif code == 1
-            state[:weight] = :bold
-        elseif code == 2
-            state[:weight] = :light
-        elseif code == 3
-            state[:slant] = :italic
-        elseif code == 4
-            state[:underline] = true
-        elseif code == 7
-            state[:inverse] = true
-        elseif code == 9
-            state[:strikethrough] = true
-        elseif code == 22
-            delete!(state, :weight)
-        elseif code == 23
-            delete!(state, :slant)
-        elseif code == 24
-            delete!(state, :underline)
-        elseif code == 27
-            delete!(state, :inverse)
-        elseif code == 29
-            delete!(state, :strikethrough)
-        elseif 30 <= code <= 37
-            state[:foreground] = _ANSI_COLORS[code - 29]
-        elseif 90 <= code <= 97
-            state[:foreground] = _ANSI_BRIGHT_COLORS[code - 89]
-        elseif code == 39
-            delete!(state, :foreground)
-        elseif 40 <= code <= 47
-            state[:background] = _ANSI_COLORS[code - 39]
-        elseif 100 <= code <= 107
-            state[:background] = _ANSI_BRIGHT_COLORS[code - 99]
-        elseif code == 49
-            delete!(state, :background)
+        elseif haskey(_ANSI_ATTRIBUTES, code)
+            key, value = _ANSI_ATTRIBUTES[code]
+            isnothing(value) ? delete!(state, key) : (state[key] = value)
         elseif code == 38 || code == 48
             # Extended colors: `5;n` selects from the 256-color palette and `2;r;g;b` is a
             # 24-bit color.
@@ -171,8 +168,7 @@ entries and an RGB color for the color cube and the gray ramp.
 """
 function _ansi__palette_color(index::Int)
     index = clamp(index, 0, 255)
-    index < 8 && return _ANSI_COLORS[index + 1]
-    index < 16 && return _ANSI_BRIGHT_COLORS[index - 7]
+    index < 16 && return _ANSI_COLORS[index + 1]
 
     if index < 232
         # Entry of the 6 × 6 × 6 color cube.
