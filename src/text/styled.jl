@@ -29,6 +29,7 @@ const _LinePart = Union{String, SubString{String}, StyledLine}
 Convert `str` to a [`StyledLine`](@ref), keeping its annotations if it has any.
 """
 _styled(str::StyledLine) = str
+_styled(str::String) = AnnotatedString(str, _Annotation[])
 _styled(str::AbstractString) = annotatedstring(str)::StyledLine
 
 """
@@ -91,8 +92,9 @@ Concatenate the strings in the collection `parts` keeping their annotations.
     num_bytes  = 0
     num_annots = 0
 
-    for part in parts
-        p = part::_LinePart
+    # NOTE: Iterating over a tuple with parts of the same type is much slower.
+    for i in 1:length(parts)
+        p = parts[i]::_LinePart
         num_bytes += ncodeunits(p)
         p isa StyledLine && (num_annots += length(annotations(p)))
     end
@@ -102,8 +104,8 @@ Concatenate the strings in the collection `parts` keeping their annotations.
     offset = 0
     k      = 0
 
-    for part in parts
-        p   = part::_LinePart
+    for i in 1:length(parts)
+        p   = parts[i]::_LinePart
         str = p isa StyledLine ? p.string : p
         copyto!(bytes, offset + 1, codeunits(str))
 

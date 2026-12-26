@@ -5,12 +5,18 @@
 #
 ############################################################################################
 
+# Strings with 1 to 128 spaces, which are needed for almost every line.
+const _SPACES = String[" "^n for n in 1:128]
+
 """
     _spaces(n::Int) -> String
 
 Return a string with `n` spaces, or an empty string if `n` is not positive.
 """
-_spaces(n::Int) = n > 0 ? " "^n : ""
+function _spaces(n::Int)
+    n <= 0 && return ""
+    return n <= length(_SPACES) ? _SPACES[n] : " "^n
+end
 
 """
     _split_lines(str::AbstractString; tab_width::Int = 4) -> Vector{StyledLine}
