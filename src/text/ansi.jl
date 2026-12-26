@@ -72,7 +72,7 @@ function _ansi_to_styled(str::AbstractString)
 
     _ansi__flush!(parts, buf, state)
 
-    return _concat(parts...)
+    return _concat(parts)
 end
 
 ############################################################################################

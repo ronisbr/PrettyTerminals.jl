@@ -193,7 +193,7 @@ function render_content(
         push!(parts, _apply_face(percentage, sty.label))
     end
 
-    return RenderedBlock(StyledLine[_concat(parts...)])
+    return RenderedBlock(StyledLine[_concat(parts)])
 end
 
 ############################################################################################

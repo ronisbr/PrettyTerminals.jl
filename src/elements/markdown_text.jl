@@ -774,7 +774,7 @@ Convert the inline Markdown `content`, a single node or a vector of nodes, to st
 using the resolved style `sty`.
 """
 function _markdown__inline(content::AbstractVector, sty::MarkdownTextStyle)
-    return _concat((_markdown__inline(c, sty) for c in content)...)
+    return _concat(Any[_markdown__inline(c, sty) for c in content])
 end
 
 function _markdown__inline(text::AbstractString, ::MarkdownTextStyle)

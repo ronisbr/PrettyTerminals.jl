@@ -7,6 +7,49 @@
 @testset "Text Primitives" verbose = true begin
     plain(lines) = [String(l) for l in lines]
 
+    @testset "Join and Cut" begin
+        # The results must be the same as those of the functions of Julia, including the
+        # order of the annotations.
+        same(a, b) = String(a) == String(b) && annotations(a) == annotations(b)
+
+        line = PT._apply_face(
+            styled"é{red:日{bold:本}語} {blue:z}", Face(; slant = :italic)
+        )
+
+        for parts in (
+            (),
+            ("",),
+            ("a", SubString("xbé", 2), "日本"),
+            (line,),
+            (line, " ", line),
+            ("│", styled"{red:│}", line, "", styled"{green:end}"),
+        )
+            expected = Base.annotatedstring(parts...)
+
+            @test PT._concat(parts...) isa PT.StyledLine
+            @test same(PT._concat(parts...), expected)
+            @test same(PT._concat(Any[parts...]), expected)
+        end
+
+        indices = collect(eachindex(line))
+
+        for (i, first) in enumerate(indices), last in indices[i:end]
+            expected = Base.annotatedstring(line[first:last])
+
+            @test PT._slice(line, first, last) isa PT.StyledLine
+            @test same(PT._slice(line, first, last), expected)
+        end
+
+        @test isempty(PT._slice(line, 4, 3))
+
+        # The arguments are not changed.
+        before = copy(annotations(line))
+        PT._apply_face(line, Face(; foreground = :red))
+        PT._attach_escape(line, "a", "b")
+        PT._concat(line, line)
+        @test annotations(line) == before
+    end
+
     @testset "Split" begin
         @test plain(PT._split_lines("a\nb\r\n\nc")) == ["a", "b", "", "c"]
         @test plain(PT._split_lines("")) == [""]

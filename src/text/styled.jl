@@ -12,6 +12,17 @@ Type of every line of styled text handled by the package.
 """
 const StyledLine = AnnotatedString{String}
 
+# Type of each annotation of a `StyledLine`.
+#
+# NOTE: The value of an annotation can have any type. Hence, create an annotation from a
+# tuple, as in `_Annotation((region, label, value))`. The syntax `(; region, label, value)`
+# creates a named tuple of another type first, which is much slower if the type of the value
+# is not known when the code is compiled.
+const _Annotation = @NamedTuple{region::UnitRange{Int}, label::Symbol, value::Any}
+
+# Types of the strings that can be joined into a line.
+const _LinePart = Union{String, SubString{String}, StyledLine}
+
 """
     _styled(str::AbstractString) -> StyledLine
 
@@ -36,15 +47,78 @@ character indices, keeping the annotations. An empty line is returned if `last <
 """
 function _slice(line::StyledLine, first::Int, last::Int)
     last < first && return _styled("")
-    return annotatedstring(line[first:last])::StyledLine
+
+    str = line.string
+    first == 1 && last == lastindex(str) && return line
+
+    # Keep the part of each annotation that is inside the slice.
+    last_byte = nextind(str, last) - 1
+    annots    = _Annotation[]
+
+    for a in annotations(line)
+        start = max(Base.first(a.region), first)
+        stop  = min(Base.last(a.region), last_byte)
+        start > stop && continue
+
+        region = (start - first + 1):(stop - first + 1)
+        push!(annots, _Annotation((region, a.label, a.value)))
+    end
+
+    return AnnotatedString(str[first:last], annots)
 end
 
 """
-    _concat(parts...) -> StyledLine
+    _concat(parts::_LinePart...) -> StyledLine
+    _concat(parts::Vector{Any}) -> StyledLine
 
-Concatenate the strings `parts` keeping their annotations.
+Concatenate the strings `parts` keeping their annotations. Parts that are already in a
+vector must be passed as such, because splatting them is much slower.
 """
-_concat(parts...) = annotatedstring(parts...)::StyledLine
+_concat(parts::Vector{Any}) = _concat__join(parts)
+
+# NOTE: `@nospecialize` compiles this method once, and not for each combination of types.
+_concat(@nospecialize(parts::Vararg{_LinePart})) = _concat__join(parts)
+
+"""
+    _concat__join(parts::Union{Tuple, Vector{Any}}) -> StyledLine
+
+Concatenate the strings in the collection `parts` keeping their annotations.
+"""
+@inline function _concat__join(@nospecialize(parts::Union{Tuple, Vector{Any}}))
+    # NOTE: This function builds almost every line; hence, it copies the bytes directly
+    # instead of using `annotatedstring`, which prints the parts to a buffer. It is inlined
+    # so that the loops are compiled for each kind of collection.
+    num_bytes  = 0
+    num_annots = 0
+
+    for part in parts
+        p = part::_LinePart
+        num_bytes += ncodeunits(p)
+        p isa StyledLine && (num_annots += length(annotations(p)))
+    end
+
+    bytes  = Vector{UInt8}(undef, num_bytes)
+    annots = Vector{_Annotation}(undef, num_annots)
+    offset = 0
+    k      = 0
+
+    for part in parts
+        p   = part::_LinePart
+        str = p isa StyledLine ? p.string : p
+        copyto!(bytes, offset + 1, codeunits(str))
+
+        if p isa StyledLine
+            for a in annotations(p)
+                k += 1
+                annots[k] = _Annotation((a.region .+ offset, a.label, a.value))
+            end
+        end
+
+        offset += ncodeunits(str)
+    end
+
+    return AnnotatedString(String(bytes), annots)
+end
 
 """
     _apply_face(line::AbstractString, face::Union{Nothing, Face}) -> StyledLine
@@ -58,8 +132,8 @@ function _apply_face(line::AbstractString, face::Union{Nothing, Face})
     isempty(sline) && return sline
 
     # Annotations listed later have priority; hence, the new face goes first.
-    annots = copy(annotations(sline))
-    pushfirst!(annots, (; region = 1:ncodeunits(sline), label = :face, value = face))
+    annots = _Annotation[_Annotation((1:ncodeunits(sline), :face, face))]
+    append!(annots, annotations(sline))
 
     return AnnotatedString(sline.string, annots)
 end
@@ -168,7 +242,7 @@ function _attach_escape(
 
     raw    = _RawEscape(before, after, skip ? textwidth(sline) : 0)
     annots = copy(annotations(sline))
-    push!(annots, (; region = 1:ncodeunits(sline), label = _RAW_LABEL, value = raw))
+    push!(annots, _Annotation((1:ncodeunits(sline), _RAW_LABEL, raw)))
 
     return AnnotatedString(sline.string, annots)
 end
@@ -181,7 +255,7 @@ and a background color. The colors are given as `0xRRGGBB` or `nothing`.
 """
 function _colored_cells(cells::AbstractVector)
     buf    = IOBuffer()
-    annots = @NamedTuple{region::UnitRange{Int}, label::Symbol, value::Any}[]
+    annots = _Annotation[]
     start  = 1
     i      = 1
 
@@ -209,7 +283,7 @@ function _colored_cells(cells::AbstractVector)
                 _face(; foreground = fg, background = bg)
             end
 
-            push!(annots, (; region = start:stop, label = :face, value = face))
+            push!(annots, _Annotation((start:stop, :face, face)))
         end
 
         start = stop + 1

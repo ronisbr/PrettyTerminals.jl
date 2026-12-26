@@ -233,7 +233,7 @@ function _clean_line(line::StyledLine, tab_width::Int)
 
     push!(parts, _slice(line, start, lastindex(plain)))
 
-    return _concat(parts...)
+    return _concat(parts)
 end
 
 """

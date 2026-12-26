@@ -183,7 +183,7 @@ function render_content(
             push!(parts, _apply_face(el.values[i], sty.value))
         end
 
-        push!(lines, _concat(parts...))
+        push!(lines, _concat(parts))
     end
 
     return RenderedBlock(lines)

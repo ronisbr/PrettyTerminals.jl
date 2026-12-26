@@ -862,6 +862,7 @@ Conventions mirrored from PrettyTables.jl. Items marked **[P]** should be checke
 
 - Priority is perceived latency: a `PrecompileTools` workload covers the common elements with their usual keywords, the kinds of blocks of a Markdown document, a live session, and the logger. The methods that write to the default output are compiled with `precompile` directives, because the workload must not touch the terminal.
 - Functions that receive a stream, children, data, or flat keywords are compiled once, and not for each type that they receive **[P]**: `@nospecialize` on the argument, and `Base.@nospecializeinfer` on the function where the inference alone is expensive. Flat keywords are lowered with the positional constructors, because Julia compiles a keyword constructor again for each combination of keywords.
+- Lines are joined and cut by `_concat` and `_slice` (`src/text/styled.jl`), which copy the text and the annotations directly **[P]**. The functions of Julia, such as `annotatedstring`, print the parts to a buffer and are 2 to 10 times slower; the tests check that the results are the same.
 - The `atexit` hook of the live regions returns at once when no region is open **[P]**, so that it does not delay the exit.
 - Avoid over-specialization on content types where it only increases compilation; see **[O6]**.
 - Hot paths in live mode (frame diff, `update!` throttle) avoid allocations where practical.
