@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>MarkdownText · Pretty Terminals</title><meta name="title" content="MarkdownText · Pretty Terminals"/><meta property="og:title" content="MarkdownText · Pretty Terminals"/><meta property="twitter:title" content="MarkdownText · Pretty Terminals"/><meta name="description" content="Documentation for Pretty Terminals."/><meta property="og:description" content="Documentation for Pretty Terminals."/><meta property="twitter:description" content="Documentation for Pretty Terminals."/><meta property="og:url" content="https://ronisbr.github.io/PrettyTerminals.jl/stable/man/elements/markdown_text/"/><meta property="twitter:url" content="https://ronisbr.github.io/PrettyTerminals.jl/stable/man/elements/markdown_text/"/><link rel="canonical" href="https://ronisbr.github.io/PrettyTerminals.jl/stable/man/elements/markdown_text/"/><script data-outdated-warner src="../../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../../assets/documenter.js"></script><script src="../../../search_index.js"></script><script src="../../../siteinfo.js"></script><script src="../../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><a class="docs-logo" href="../../../"><img src="../../../assets/logo.svg" alt="Pretty Terminals logo"/></a><div class="docs-package-name"><span class="docs-autofit"><a href="../../../">Pretty Terminals</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../../">Home</a></li><li><a class="tocitem" href="../../quick_start/">Quick Start</a></li><li><span class="tocitem">Concepts</span><ul><li><a class="tocitem" href="../../concepts/">The Element Model</a></li><li><a class="tocitem" href="../../layout/">Layout and Sizes</a></li><li><a class="tocitem" href="../../themes/">Themes</a></li><li><a class="tocitem" href="../../printing/">Printing</a></li></ul></li><li><span class="tocitem">Elements</span><ul><li><a class="tocitem" href="../">Overview</a></li><li><input class="collapse-toggle" id="menuitem-4-2" type="checkbox"/><label class="tocitem" for="menuitem-4-2"><span class="docs-label">Basic</span><i class="docs-chevron"></i></label><ul class="collapsed"><li><a class="tocitem" href="../text_block/">TextBlock</a></li><li><a class="tocitem" href="../panel/">Panel</a></li><li><a class="tocitem" href="../rule/">Rule</a></li><li><a class="tocitem" href="../heading/">Heading</a></li><li><a class="tocitem" href="../image/">Image</a></li><li><a class="tocitem" href="../math/">Math</a></li><li><a class="tocitem" href="../spacer/">Spacer</a></li></ul></li><li><input class="collapse-toggle" id="menuitem-4-3" type="checkbox"/><label class="tocitem" for="menuitem-4-3"><span class="docs-label">Containers</span><i class="docs-chevron"></i></label><ul class="collapsed"><li><a class="tocitem" href="../hstack/">HStack</a></li><li><a class="tocitem" href="../vstack/">VStack</a></li><li><a class="tocitem" href="../grid/">Grid</a></li></ul></li><li><input class="collapse-toggle" id="menuitem-4-4" type="checkbox"/><label class="tocitem" for="menuitem-4-4"><span class="docs-label">Data</span><i class="docs-chevron"></i></label><ul class="collapsed"><li><a class="tocitem" href="../tree/">Tree</a></li><li><a class="tocitem" href="../list/">List</a></li><li><a class="tocitem" href="../key_value/">KeyValue</a></li><li><a class="tocitem" href="../badge/">Badge</a></li><li><a class="tocitem" href="../table/">Table</a></li></ul></li><li><input class="collapse-toggle" id="menuitem-4-5" type="checkbox" checked/><label class="tocitem" for="menuitem-4-5"><span class="docs-label">Documents</span><i class="docs-chevron"></i></label><ul class="collapsed"><li class="is-active"><a class="tocitem" href>MarkdownText</a><ul class="internal"><li><a class="tocitem" href="#Headings"><span>Headings</span></a></li><li><a class="tocitem" href="#Elements-of-the-blocks"><span>Elements of the blocks</span></a></li><li><a class="tocitem" href="#Code-without-a-border"><span>Code without a border</span></a></li><li><a class="tocitem" href="#Language-of-the-code-blocks"><span>Language of the code blocks</span></a></li><li><a class="tocitem" href="#Images"><span>Images</span></a></li><li><a class="tocitem" href="#Mathematical-expressions"><span>Mathematical expressions</span></a></li><li><a class="tocitem" href="#Defaults"><span>Defaults</span></a></li></ul></li><li><a class="tocitem" href="../code/">Code</a></li></ul></li><li><input class="collapse-toggle" id="menuitem-4-6" type="checkbox"/><label class="tocitem" for="menuitem-4-6"><span class="docs-label">Charts</span><i class="docs-chevron"></i></label><ul class="collapsed"><li><a class="tocitem" href="../bar/">Bar</a></li><li><a class="tocitem" href="../gauge/">Gauge</a></li><li><a class="tocitem" href="../sparkline/">Sparkline</a></li></ul></li><li><input class="collapse-toggle" id="menuitem-4-7" type="checkbox"/><label class="tocitem" for="menuitem-4-7"><span class="docs-label">Logging and Progress</span><i class="docs-chevron"></i></label><ul class="collapsed"><li><a class="tocitem" href="../log_record/">LogRecord</a></li><li><a class="tocitem" href="../log_view/">LogView</a></li><li><a class="tocitem" href="../progress_line/">ProgressLine</a></li></ul></li></ul></li><li><a class="tocitem" href="../../live/">Live Output</a></li><li><a class="tocitem" href="../../progress/">Progress</a></li><li><a class="tocitem" href="../../logging/">Logging</a></li><li><a class="tocitem" href="../../figures/">Figures</a></li><li><a class="tocitem" href="../../panes/">Panes</a></li><li><a class="tocitem" href="../../extending/">Extending</a></li><li><a class="tocitem" href="../../../lib/library/">Library</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Elements</a></li><li><a class="is-disabled">Documents</a></li><li class="is-active"><a href>MarkdownText</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>MarkdownText</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/ronisbr/PrettyTerminals.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/ronisbr/PrettyTerminals.jl/blob/main/docs/src/man/elements/markdown_text.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="MarkdownText"><a class="docs-heading-anchor" href="#MarkdownText">MarkdownText</a><a id="MarkdownText-1"></a><a class="docs-heading-anchor-permalink" href="#MarkdownText" title="Permalink"></a></h1><p><a href="../../../lib/library/#PrettyTerminals.MarkdownText"><code>MarkdownText</code></a> shows a Markdown document, given as a string or as a parsed <code>Markdown.MD</code>. Each construct is rendered with an element of the package: lists are <a href="../../../lib/library/#PrettyTerminals.List"><code>List</code></a>s, code blocks are <a href="../../../lib/library/#PrettyTerminals.Code"><code>Code</code></a> inside a <a href="../../../lib/library/#PrettyTerminals.Panel"><code>Panel</code></a>, tables are <a href="../../../lib/library/#PrettyTerminals.Table"><code>Table</code></a>s, and admonitions are panels. Their look therefore follows the theme of those elements.</p><p>Headings are <a href="../../../lib/library/#PrettyTerminals.Heading"><code>Heading</code></a>s. By default they have a line under them that is as wide as their text: a double line for level 1 and a single line for level 2.</p><table><tr><th style="text-align: left">Part</th><th style="text-align: left">Value</th></tr><tr><td style="text-align: left"><code>content</code></td><td style="text-align: left">The parsed document.</td></tr><tr><td style="text-align: left"><code>layout</code></td><td style="text-align: left">Width <code>Fit()</code>.</td></tr><tr><td style="text-align: left"><code>format</code></td><td style="text-align: left"><a href="../../../lib/library/#PrettyTerminals.MarkdownTextFormat"><code>MarkdownTextFormat</code></a>: quote bar, language of the code, and the keywords of the element of each kind of block and of each level of heading.</td></tr><tr><td style="text-align: left"><code>style</code></td><td style="text-align: left"><a href="../../../lib/library/#PrettyTerminals.MarkdownTextStyle"><code>MarkdownTextStyle</code></a>: faces of the inline constructs and of the quotes.</td></tr></table><pre><code class="language-julia hljs">markdown = &quot;&quot;&quot;
+# Orbit propagator
+
+The propagator uses the *SGP4* model with **TLE** inputs. Call `propagate!` to advance.
+
+## Steps
+
+1. Parse the TLE.
+2. Initialize the propagator:
+    - mean elements;
+    - drag terms.
+
+&gt; The output frame is TEME.
+
+```julia
+r_i, v_i = propagate!(orbp, 60.0)
+```
+
+| Quantity | Unit |
+|:---------|:-----|
+| Position | km   |
+| Velocity | km/s |
+
+!!! note
+    The time is given in seconds from the epoch.
+&quot;&quot;&quot;
+
+pretty_terminal(PT.MarkdownText(markdown; width = PT.Fixed(70)))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Orbit propagator
+════════════════
+
+The propagator uses the SGP4 model with TLE inputs. Call propagate! to
+advance.
+
+Steps
+─────
+
+1. Parse the TLE.
+2. Initialize the propagator:
+   • mean elements;
+   • drag terms.
+
+│ The output frame is TEME.
+
+╭─ julia ───────────────────────────╮
+│ r_i, v_i = propagate!(orbp, 60.0) │
+╰───────────────────────────────────╯
+
+┌──────────┬──────┐
+│ Quantity │ Unit │
+├──────────┼──────┤
+│ Position │ km   │
+│ Velocity │ km/s │
+└──────────┴──────┘
+
+╭─ Note ───────────────────────────────────────╮
+│ The time is given in seconds from the epoch. │
+╰──────────────────────────────────────────────╯</code></pre><h2 id="Headings"><a class="docs-heading-anchor" href="#Headings">Headings</a><a id="Headings-1"></a><a class="docs-heading-anchor-permalink" href="#Headings" title="Permalink"></a></h2><p>The format field <code>headings</code> has the keywords of the <a href="../../../lib/library/#PrettyTerminals.Heading"><code>Heading</code></a> of each level, starting at level 1, as a tuple of named tuples. Levels beyond its length use its last entry. The entries are merged level by level with those of the theme and with the defaults; hence, a level keeps what you do not change, such as its face.</p><pre><code class="language-julia hljs">headings = &quot;# Title\n\nText.\n\n## Section\n\nText.\n\n### Subsection\n\nText.&quot;
+
+bars = ((; bar = &quot;█&quot;, underline = :none), (; bar = &quot;▌&quot;, underline = :none), (; bar = &quot;▎&quot;))
+
+pretty_terminal(
+    PT.HStack(
+        PT.MarkdownText(headings),
+        PT.MarkdownText(headings; headings = bars),
+        PT.MarkdownText(headings; headings = ((; rule = :thick), (; underline = :thick)));
+        gap = 6,
+    ),
+)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Title           █ Title           ━ Title ━━
+═════
+                Text.             Text.
+Text.
+                ▌ Section         Section
+Section                           ━━━━━━━
+───────         Text.
+                                  Text.
+Text.           ▎ Subsection
+                                  Subsection
+Subsection      Text.
+                                  Text.
+Text.</code></pre><p>The faces of the headings are in the <code>style</code> of each level:</p><pre><code class="language-julia hljs">title = PT.HeadingStyle(; text = Face(; foreground = :magenta, weight = :bold))
+
+pretty_terminal(PT.MarkdownText(headings; headings = ((; style = title),)))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Title
+═════
+
+Text.
+
+Section
+───────
+
+Text.
+
+Subsection
+
+Text.</code></pre><h2 id="Elements-of-the-blocks"><a class="docs-heading-anchor" href="#Elements-of-the-blocks">Elements of the blocks</a><a id="Elements-of-the-blocks-1"></a><a class="docs-heading-anchor-permalink" href="#Elements-of-the-blocks" title="Permalink"></a></h2><p>Each kind of block is shown with an element of the package, and the format has one field per kind with the keywords passed to that element, written as a named tuple. They are the very keywords of the standalone element: its layout, its format, and <code>style</code>.</p><table><tr><th style="text-align: left">Field</th><th style="text-align: left">Element</th></tr><tr><td style="text-align: left"><code>headings</code></td><td style="text-align: left"><a href="../../../lib/library/#PrettyTerminals.Heading"><code>Heading</code></a> of each level</td></tr><tr><td style="text-align: left"><code>code</code></td><td style="text-align: left"><a href="../../../lib/library/#PrettyTerminals.Code"><code>Code</code></a> of the code blocks</td></tr><tr><td style="text-align: left"><code>code_panel</code></td><td style="text-align: left"><a href="../../../lib/library/#PrettyTerminals.Panel"><code>Panel</code></a> around the code blocks</td></tr><tr><td style="text-align: left"><code>admonition</code></td><td style="text-align: left"><a href="../../../lib/library/#PrettyTerminals.Panel"><code>Panel</code></a> of the admonitions</td></tr><tr><td style="text-align: left"><code>bullet_list</code></td><td style="text-align: left"><a href="../../../lib/library/#PrettyTerminals.List"><code>List</code></a> of the bulleted lists</td></tr><tr><td style="text-align: left"><code>numbered_list</code></td><td style="text-align: left"><a href="../../../lib/library/#PrettyTerminals.List"><code>List</code></a> of the numbered lists</td></tr><tr><td style="text-align: left"><code>table</code></td><td style="text-align: left"><a href="../../../lib/library/#PrettyTerminals.Table"><code>Table</code></a> of the tables</td></tr><tr><td style="text-align: left"><code>block_quote</code></td><td style="text-align: left">Layout of the block quotes</td></tr><tr><td style="text-align: left"><code>rule</code></td><td style="text-align: left"><a href="../../../lib/library/#PrettyTerminals.Rule"><code>Rule</code></a> of the horizontal rules</td></tr><tr><td style="text-align: left"><code>image</code></td><td style="text-align: left"><a href="../../../lib/library/#PrettyTerminals.Image"><code>Image</code></a> of the images</td></tr><tr><td style="text-align: left"><code>math</code></td><td style="text-align: left"><a href="../../../lib/library/#PrettyTerminals.Math"><code>Math</code></a> of the expressions in blocks</td></tr></table><p>For example, the code blocks below are built as <code>Panel(Code(...; line_numbers = true); width = Fill(), border = :double)</code>. With <code>Fill()</code>, a panel takes the width of the document, also inside lists and quotes:</p><pre><code class="language-julia hljs">boxes = &quot;&quot;&quot;
+A paragraph that is wider than the boxes below it.
+
+```julia
+x = 1
+```
+
+!!! note
+    Short note.
+
+- first
+- second
+&quot;&quot;&quot;
+
+pretty_terminal(
+    PT.MarkdownText(
+        boxes;
+        code        = (; line_numbers = true),
+        code_panel  = (; width = PT.Fill(), border = :double),
+        admonition  = (; width = PT.Fixed(30)),
+        bullet_list = (; marker = &quot;-&gt;&quot;),
+    ),
+)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">A paragraph that is wider than the boxes below it.
+
+╔═ julia ════════════════════════════════════════╗
+║ 1  x = 1                                       ║
+╚════════════════════════════════════════════════╝
+
+╭─ Note ─────────────────────╮
+│ Short note.                │
+╰────────────────────────────╯
+
+-&gt; first
+-&gt; second</code></pre><p>A misspelled keyword is reported only when the document is rendered, by the element that receives it.</p><p>These fields can be set for every document with a theme. Unlike the other fields, they are merged keyword by keyword: the keywords of the document are applied over those of the theme, which are applied over the defaults of the package.</p><pre><code class="language-julia hljs">theme = PT.Theme(;
+    markdown_text_format = PT.MarkdownTextFormat(;
+        code_panel = (; width = PT.Fill(), border = :double),
+    ),
+)
+
+# The border of the theme is kept; only the width changes.
+pretty_terminal(PT.MarkdownText(boxes; code_panel = (; width = PT.Fixed(30))); theme)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">A paragraph that is wider than the boxes below it.
+
+╔═ julia ════════════════════╗
+║ x = 1                      ║
+╚════════════════════════════╝
+
+╭─ Note ──────╮
+│ Short note. │
+╰─────────────╯
+
+• first
+• second</code></pre><h2 id="Code-without-a-border"><a class="docs-heading-anchor" href="#Code-without-a-border">Code without a border</a><a id="Code-without-a-border-1"></a><a class="docs-heading-anchor-permalink" href="#Code-without-a-border" title="Permalink"></a></h2><p>A panel can have no border and a background face that covers it entirely, inner padding included. This shows the code blocks as colored bands:</p><pre><code class="language-julia hljs">band = (;
+    border        = :none,
+    width         = PT.Fill(),
+    inner_padding = (; top = 1, bottom = 1, left = 2, right = 2),
+    style         = PT.PanelStyle(; background = Face(; background = :bright_black)),
+)
+
+pretty_terminal(PT.MarkdownText(boxes; code_panel = band, code_language = :none))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">A paragraph that is wider than the boxes below it.
+
+
+  x = 1
+
+
+╭─ Note ──────╮
+│ Short note. │
+╰─────────────╯
+
+• first
+• second</code></pre><h2 id="Language-of-the-code-blocks"><a class="docs-heading-anchor" href="#Language-of-the-code-blocks">Language of the code blocks</a><a id="Language-of-the-code-blocks-1"></a><a class="docs-heading-anchor-permalink" href="#Language-of-the-code-blocks" title="Permalink"></a></h2><p>The language of a code block is the title of its panel. With <code>code_language = :bottom</code>, it is shown in the bottom border instead, and with <code>code_language = :none</code> it is hidden. A <code>title</code> or <code>subtitle</code> given in <code>code_panel</code> has precedence:</p><pre><code class="language-julia hljs">code = &quot;```julia\nr_i, v_i = propagate!(orbp, 60.0)\n```&quot;
+
+pretty_terminal(
+    PT.VStack(
+        PT.MarkdownText(code),
+        PT.MarkdownText(code; code_language = :bottom),
+        PT.MarkdownText(code; code_language = :none),
+        PT.MarkdownText(code; code_language = :bottom, code_panel = (; title = &quot;Code&quot;));
+    ),
+)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">╭─ julia ───────────────────────────╮
+│ r_i, v_i = propagate!(orbp, 60.0) │
+╰───────────────────────────────────╯
+╭───────────────────────────────────╮
+│ r_i, v_i = propagate!(orbp, 60.0) │
+╰─────────────────────────── julia ─╯
+╭───────────────────────────────────╮
+│ r_i, v_i = propagate!(orbp, 60.0) │
+╰───────────────────────────────────╯
+╭─ Code ────────────────────────────╮
+│ r_i, v_i = propagate!(orbp, 60.0) │
+╰─────────────────────────── julia ─╯</code></pre><div class="admonition is-info" id="Note-cfbc120f41676c74"><header class="admonition-header">Note<a class="admonition-anchor" href="#Note-cfbc120f41676c74" title="Permalink"></a></header><div class="admonition-body"><p>Julia marks every code block without a language in a docstring as Julia code, including tables and diagrams. Hence, a block of Julia code that cannot be parsed without errors is shown as a block without a language: it has no highlighting and no title.</p></div></div><h2 id="Images"><a class="docs-heading-anchor" href="#Images">Images</a><a id="Images-1"></a><a class="docs-heading-anchor-permalink" href="#Images" title="Permalink"></a></h2><p>A paragraph that has only an image, such as <code>![Ground track](figures/track.png)</code>, is shown as an <a href="../../../lib/library/#PrettyTerminals.Image"><code>Image</code></a> with the keywords of the format field <code>image</code>. An image inside a sentence is replaced by its alternative text, and images are never downloaded: one given by an address is shown as its alternative text.</p><p>A title in quotes after the path, as in <code>![Ground track](figures/track.png &quot;Track of the first orbit&quot;)</code>, is the caption of the image.</p><p>Relative paths are resolved against the keyword <code>image_root</code>, or against the current directory without it:</p><pre><code class="language-julia hljs">document = read(&quot;docs/manual.md&quot;, String)
+
+pretty_terminal(
+    PT.MarkdownText(
+        document;
+        image_root = &quot;docs&quot;,
+        image = (; width = PT.Fill(), fit = :natural, alignment = :c, border = :rounded),
+    ),
+)</code></pre><h2 id="Mathematical-expressions"><a class="docs-heading-anchor" href="#Mathematical-expressions">Mathematical expressions</a><a id="Mathematical-expressions-1"></a><a class="docs-heading-anchor-permalink" href="#Mathematical-expressions" title="Permalink"></a></h2><p>Expressions are written in LaTeX. Inside a sentence they go between double backticks or between dollar signs, and in a block they go in a code block with the language <code>math</code> or between two pairs of dollar signs:</p><pre><code class="language-julia hljs">math = raw&quot;&quot;&quot;
+The energy is $E = mc^2$, the frequency is ``\omega_0``, and it costs $5.
+
+$$
+\int_0^\infty e^{-x^2} dx = \frac{\sqrt{\pi}}{2}
+$$
+
+```math
+\sum_{i=1}^{n} i = \frac{n(n+1)}{2}
+```
+&quot;&quot;&quot;
+
+pretty_terminal(PT.MarkdownText(math; math = (; alignment = :c, width = PT.Fill())))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">The energy is E = mc², the frequency is ω₀, and it costs $5.
+
+                   ∫₀^∞ e^(-x²) dx = √π/2
+
+                     ∑ᵢ₌₁ⁿ i = n(n+1)/2</code></pre><p>An expression in a block is a <a href="../../../lib/library/#PrettyTerminals.Math"><code>Math</code></a> with the keywords of the format field <code>math</code>; hence, it can be a typeset image, see the page of that element. An expression inside a sentence is always converted to Unicode text, with the face <code>code</code> of the style. It has only one line; hence, a matrix in a sentence is written as <code>(a, b; c, d)</code>.</p><p>The dollar signs are converted before the document is parsed, which is possible only if the document is given as a string. A dollar sign is a plain character if it is followed by a space or by a digit, if it has no pair in the same line, or if it is written as <code>\$</code>. Two dollar signs start a block only at the beginning of a line.</p><h2 id="Defaults"><a class="docs-heading-anchor" href="#Defaults">Defaults</a><a id="Defaults-1"></a><a class="docs-heading-anchor-permalink" href="#Defaults" title="Permalink"></a></h2><p>The built-in defaults, used for every field that neither the element nor a theme sets: The last line is the ASCII counterpart applied when the terminal does not support Unicode.</p><pre><code class="language-julia-repl hljs" style="display:block;">julia&gt; PT.default_element_theme(PT.MarkdownTextFormat)</code><code class="nohighlight hljs ansi" style="display:block;">MarkdownTextFormat(; headings = ((underline = :double, style = HeadingStyle(; text = Face(<span class="sgr34"><span class="sgr1">sample</span></span>))), (underline = :single, style = HeadingStyle(; text = Face(<span class="sgr1">sample</span>))), (style = HeadingStyle(; text = Face(<span class="sgr90"><span class="sgr1">sample</span></span>)),)), quote_bar = &quot;│&quot;, code_language = :top, code = NamedTuple(), code_panel = NamedTuple(), admonition = NamedTuple(), bullet_list = NamedTuple(), numbered_list = NamedTuple(), table = NamedTuple(), block_quote = NamedTuple(), rule = NamedTuple(), image = NamedTuple(), math = NamedTuple())</code><br/><code class="language-julia-repl hljs" style="display:block;">julia&gt; PT.default_element_theme(PT.MarkdownTextStyle)</code><code class="nohighlight hljs ansi" style="display:block;">MarkdownTextStyle(; bold = Face(<span class="sgr1">sample</span>), italic = Face(<span class="sgr4">sample</span>), code = Face(<span class="sgr36">sample</span>), link = Face(<span class="sgr34"><span class="sgr4">sample</span></span>), quote_bar = Face(<span class="sgr90">sample</span>), quote_text = Face(<span class="sgr4">sample</span>))</code><br/><code class="language-julia-repl hljs" style="display:block;">julia&gt; PT.ascii_element_theme(PT.MarkdownTextFormat)</code><code class="nohighlight hljs ansi" style="display:block;">MarkdownTextFormat(; quote_bar = &quot;&gt;&quot;)</code></pre><p>See <a href="../../../lib/library/#PrettyTerminals.MarkdownText"><code>MarkdownText</code></a> for the complete list of keywords.</p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../table/">« Table</a><a class="docs-footer-nextpage" href="../code/">Code »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Saturday 26 December 2026 13:50">Saturday 26 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>

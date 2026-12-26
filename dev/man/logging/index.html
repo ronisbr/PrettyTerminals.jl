@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Logging · Pretty Terminals</title><meta name="title" content="Logging · Pretty Terminals"/><meta property="og:title" content="Logging · Pretty Terminals"/><meta property="twitter:title" content="Logging · Pretty Terminals"/><meta name="description" content="Documentation for Pretty Terminals."/><meta property="og:description" content="Documentation for Pretty Terminals."/><meta property="twitter:description" content="Documentation for Pretty Terminals."/><meta property="og:url" content="https://ronisbr.github.io/PrettyTerminals.jl/stable/man/logging/"/><meta property="twitter:url" content="https://ronisbr.github.io/PrettyTerminals.jl/stable/man/logging/"/><link rel="canonical" href="https://ronisbr.github.io/PrettyTerminals.jl/stable/man/logging/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><a class="docs-logo" href="../../"><img src="../../assets/logo.svg" alt="Pretty Terminals logo"/></a><div class="docs-package-name"><span class="docs-autofit"><a href="../../">Pretty Terminals</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><a class="tocitem" href="../quick_start/">Quick Start</a></li><li><span class="tocitem">Concepts</span><ul><li><a class="tocitem" href="../concepts/">The Element Model</a></li><li><a class="tocitem" href="../layout/">Layout and Sizes</a></li><li><a class="tocitem" href="../themes/">Themes</a></li><li><a class="tocitem" href="../printing/">Printing</a></li></ul></li><li><span class="tocitem">Elements</span><ul><li><a class="tocitem" href="../elements/">Overview</a></li><li><input class="collapse-toggle" id="menuitem-4-2" type="checkbox"/><label class="tocitem" for="menuitem-4-2"><span class="docs-label">Basic</span><i class="docs-chevron"></i></label><ul class="collapsed"><li><a class="tocitem" href="../elements/text_block/">TextBlock</a></li><li><a class="tocitem" href="../elements/panel/">Panel</a></li><li><a class="tocitem" href="../elements/rule/">Rule</a></li><li><a class="tocitem" href="../elements/heading/">Heading</a></li><li><a class="tocitem" href="../elements/image/">Image</a></li><li><a class="tocitem" href="../elements/math/">Math</a></li><li><a class="tocitem" href="../elements/spacer/">Spacer</a></li></ul></li><li><input class="collapse-toggle" id="menuitem-4-3" type="checkbox"/><label class="tocitem" for="menuitem-4-3"><span class="docs-label">Containers</span><i class="docs-chevron"></i></label><ul class="collapsed"><li><a class="tocitem" href="../elements/hstack/">HStack</a></li><li><a class="tocitem" href="../elements/vstack/">VStack</a></li><li><a class="tocitem" href="../elements/grid/">Grid</a></li></ul></li><li><input class="collapse-toggle" id="menuitem-4-4" type="checkbox"/><label class="tocitem" for="menuitem-4-4"><span class="docs-label">Data</span><i class="docs-chevron"></i></label><ul class="collapsed"><li><a class="tocitem" href="../elements/tree/">Tree</a></li><li><a class="tocitem" href="../elements/list/">List</a></li><li><a class="tocitem" href="../elements/key_value/">KeyValue</a></li><li><a class="tocitem" href="../elements/badge/">Badge</a></li><li><a class="tocitem" href="../elements/table/">Table</a></li></ul></li><li><input class="collapse-toggle" id="menuitem-4-5" type="checkbox"/><label class="tocitem" for="menuitem-4-5"><span class="docs-label">Documents</span><i class="docs-chevron"></i></label><ul class="collapsed"><li><a class="tocitem" href="../elements/markdown_text/">MarkdownText</a></li><li><a class="tocitem" href="../elements/code/">Code</a></li></ul></li><li><input class="collapse-toggle" id="menuitem-4-6" type="checkbox"/><label class="tocitem" for="menuitem-4-6"><span class="docs-label">Charts</span><i class="docs-chevron"></i></label><ul class="collapsed"><li><a class="tocitem" href="../elements/bar/">Bar</a></li><li><a class="tocitem" href="../elements/gauge/">Gauge</a></li><li><a class="tocitem" href="../elements/sparkline/">Sparkline</a></li></ul></li><li><input class="collapse-toggle" id="menuitem-4-7" type="checkbox"/><label class="tocitem" for="menuitem-4-7"><span class="docs-label">Logging and Progress</span><i class="docs-chevron"></i></label><ul class="collapsed"><li><a class="tocitem" href="../elements/log_record/">LogRecord</a></li><li><a class="tocitem" href="../elements/log_view/">LogView</a></li><li><a class="tocitem" href="../elements/progress_line/">ProgressLine</a></li></ul></li></ul></li><li><a class="tocitem" href="../live/">Live Output</a></li><li><a class="tocitem" href="../progress/">Progress</a></li><li class="is-active"><a class="tocitem" href>Logging</a><ul class="internal"><li><a class="tocitem" href="#PrettyLogger"><span>PrettyLogger</span></a></li><li><a class="tocitem" href="#Simulation-time"><span>Simulation time</span></a></li><li><a class="tocitem" href="#The-record-element"><span>The record element</span></a></li><li><a class="tocitem" href="#Formats"><span>Formats</span></a></li><li><a class="tocitem" href="#Values"><span>Values</span></a></li><li><a class="tocitem" href="#Logs-in-a-dashboard"><span>Logs in a dashboard</span></a></li><li><a class="tocitem" href="#A-complete-example"><span>A complete example</span></a></li></ul></li><li><a class="tocitem" href="../figures/">Figures</a></li><li><a class="tocitem" href="../panes/">Panes</a></li><li><a class="tocitem" href="../extending/">Extending</a></li><li><a class="tocitem" href="../../lib/library/">Library</a></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li class="is-active"><a href>Logging</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Logging</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/ronisbr/PrettyTerminals.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/ronisbr/PrettyTerminals.jl/blob/main/docs/src/man/logging.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Logging"><a class="docs-heading-anchor" href="#Logging">Logging</a><a id="Logging-1"></a><a class="docs-heading-anchor-permalink" href="#Logging" title="Permalink"></a></h1><h2 id="PrettyLogger"><a class="docs-heading-anchor" href="#PrettyLogger">PrettyLogger</a><a id="PrettyLogger-1"></a><a class="docs-heading-anchor-permalink" href="#PrettyLogger" title="Permalink"></a></h2><p><a href="../../lib/library/#PrettyTerminals.PrettyLogger"><code>PrettyLogger</code></a> is a logger for the standard macros. Simulation code and third-party packages keep using <code>@info</code>, <code>@warn</code>, and <code>@error</code>; each record is shown as a <a href="../../lib/library/#PrettyTerminals.LogRecord"><code>LogRecord</code></a> element.</p><pre><code class="language-julia hljs">with_logger(PT.PrettyLogger(stdout; min_level = Logging.Debug)) do
+    @info &quot;Propagation started&quot; orbit = :sso step = 0.5
+    @warn &quot;Eclipse entry&quot; duration = &quot;35 min&quot;
+    @error &quot;Wheel saturation&quot; wheel = 3 speed = &quot;6000 rpm&quot;
+    @debug &quot;Jacobian updated&quot;
+end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">13:50:09.257 Info    Propagation started
+                     ├ orbit: sso
+                     └ step: 0.5
+13:50:09.324 Warning Eclipse entry
+                     └ duration: 35 min
+13:50:09.406 Error   Wheel saturation
+                     ├ wheel: 3
+                     └ speed: 6000 rpm
+13:50:09.462 Debug   Jacobian updated</code></pre><p>The logger prints to <code>stdout</code> by default, the same stream as the live regions, so that records appear above an active region and stay in the scrollback.</p><p>The standard conventions are honored: <code>maxlog</code> limits how many times a record is shown, and <code>exception</code> is shown as an error block:</p><pre><code class="language-julia hljs">with_logger(PT.PrettyLogger(stdout)) do
+    try
+        sqrt(-1)
+    catch e
+        @error &quot;Step failed&quot; step = 12 exception = e
+    end
+end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">13:50:09.643 Error   Step failed
+                     ├ step: 12
+                     └ exception:
+                         DomainError with -1.0:
+                         sqrt was called with a negative real argument but will
+                         only return a complex result if called with a complex
+                         argument. Try sqrt(Complex(x)).</code></pre><h2 id="Simulation-time"><a class="docs-heading-anchor" href="#Simulation-time">Simulation time</a><a id="Simulation-time-1"></a><a class="docs-heading-anchor-permalink" href="#Simulation-time" title="Permalink"></a></h2><p>For a simulation, the time that matters is usually not the wall clock. The keyword <code>time_source</code> takes a function that returns the time of each record, and the reserved key <code>_time</code> overrides it for a single record, for example for an event located between two steps:</p><pre><code class="language-julia hljs">sim_time = Ref(0.0)
+
+with_logger(PT.PrettyLogger(stdout; time_source = () -&gt; sim_time[])) do
+    sim_time[] = 1500.0
+    @info &quot;Step done&quot;
+    @info &quot;Eclipse entry found&quot; _time = 1432.7
+end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">1500.0 s Info    Step done
+1432.7 s Info    Eclipse entry found</code></pre><p>Numbers are followed by the <code>time_unit</code> of the format, which is <code>&quot;s&quot;</code> by default; dates are formatted with <code>time_format</code>.</p><h2 id="The-record-element"><a class="docs-heading-anchor" href="#The-record-element">The record element</a><a id="The-record-element-1"></a><a class="docs-heading-anchor-permalink" href="#The-record-element" title="Permalink"></a></h2><p><a href="../../lib/library/#PrettyTerminals.LogRecord"><code>LogRecord</code></a> is an ordinary element and can be used without the logger. Its key-value pairs are a positional argument; its keywords are the layout and format fields, as in every other element:</p><pre><code class="language-julia hljs">pretty_terminal(
+    PT.LogRecord(:warn, &quot;Eclipse entry&quot;, [&quot;duration&quot; =&gt; &quot;35 min&quot;]; time = 1432.0, guides = :rounded),
+)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">1432.0 s Warning Eclipse entry
+                 ╰ duration: 35 min</code></pre><h2 id="Formats"><a class="docs-heading-anchor" href="#Formats">Formats</a><a id="Formats-1"></a><a class="docs-heading-anchor-permalink" href="#Formats" title="Permalink"></a></h2><p><a href="../../lib/library/#PrettyTerminals.LogFormat"><code>LogFormat</code></a> selects the arrangement and what is shown. The default is <code>log_format__tree</code>, with one key-value pair per line:</p><pre><code class="language-julia hljs">record(format) = PT.LogRecord(
+    :info,
+    &quot;Propagation started&quot;,
+    [&quot;orbit&quot; =&gt; :sso, &quot;step&quot; =&gt; 0.5];
+    time = DateTime(2026, 1, 1, 12, 0, 1),
+    source = &quot;Main sim.jl:12&quot;,
+    format,
+)
+
+pretty_terminal(record(PT.log_format__tree))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">12:00:01.000 Info    Propagation started
+                     ├ orbit: sso
+                     └ step: 0.5</code></pre><p><code>log_format__inline</code> puts the pairs after the message, with a hanging indent when the record is wrapped:</p><pre><code class="language-julia hljs">pretty_terminal(record(PT.log_format__inline))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">12:00:01.000 Info    Propagation started (orbit: sso, step: 0.5)</code></pre><p><code>log_format__columns</code> uses fixed columns for time, level, source, and message:</p><pre><code class="language-julia hljs">pretty_terminal(record(PT.log_format__columns))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">12:00:01.000 Info    Main sim.jl:12           Propagation started (orbit: sso,
+                                              step: 0.5)</code></pre><p>Other fields hide parts, change the time format, and relabel levels:</p><pre><code class="language-julia hljs">format = PT.LogFormat(;
+    show_source  = true,
+    time_format  = &quot;yyyy-mm-dd HH:MM:SS&quot;,
+    level_labels = [Logging.Info =&gt; &quot;NOTE&quot;],
+    guides       = :rounded,
+)
+
+pretty_terminal(record(format))</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">2026-01-01 12:00:01 NOTE    Propagation started
+                            ├ orbit: sso
+                            ├ step: 0.5
+                            ╰ @ Main sim.jl:12</code></pre><h2 id="Values"><a class="docs-heading-anchor" href="#Values">Values</a><a id="Values-1"></a><a class="docs-heading-anchor-permalink" href="#Values" title="Permalink"></a></h2><p>A value that is an element is rendered as a nested block under its key. Any other value uses its compact text representation, and values with several lines are indented under the key:</p><pre><code class="language-julia hljs">pretty_terminal(
+    PT.LogRecord(
+        :info,
+        &quot;State&quot;,
+        [
+            &quot;mode&quot;   =&gt; :nominal,
+            &quot;matrix&quot; =&gt; &quot;1 0 0\n0 1 0\n0 0 1&quot;,
+            &quot;orbit&quot;  =&gt; PT.KeyValue([&quot;a&quot; =&gt; &quot;7000 km&quot;, &quot;e&quot; =&gt; 0.001]),
+        ];
+        time = 120.0,
+    ),
+)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">120.0 s Info    State
+                ├ mode: nominal
+                ├ matrix:
+                │   1 0 0
+                │   0 1 0
+                │   0 0 1
+                └ orbit:
+                    a: 7000 km
+                    e: 0.001</code></pre><h2 id="Logs-in-a-dashboard"><a class="docs-heading-anchor" href="#Logs-in-a-dashboard">Logs in a dashboard</a><a id="Logs-in-a-dashboard-1"></a><a class="docs-heading-anchor-permalink" href="#Logs-in-a-dashboard" title="Permalink"></a></h2><p>By default records are streamed: printed permanently above the live region. For a dashboard, records can instead go to a <a href="../../lib/library/#PrettyTerminals.LogBuffer"><code>LogBuffer</code></a>, a bounded queue that a <a href="../../lib/library/#PrettyTerminals.LogView"><code>LogView</code></a> shows as a pane with the latest records:</p><pre><code class="language-julia hljs">buffer = PT.LogBuffer(100)
+
+with_logger(PT.PrettyLogger(stdout; buffer, time_source = () -&gt; 12.5)) do
+    for k in 1:8
+        @info &quot;Step $k done&quot;
+    end
+end
+
+pretty_terminal(
+    PT.HStack(
+        PT.Panel(PT.LogView(buffer; height = PT.Fixed(4)); title = &quot;Log&quot;, width = PT.Fill()),
+        PT.Panel(PT.KeyValue([&quot;t&quot; =&gt; &quot;120 s&quot;, &quot;dt&quot; =&gt; &quot;0.5 s&quot;]); title = &quot;Status&quot;, height = PT.Fill());
+        gap = 1,
+        width = PT.Fixed(60),
+    ),
+)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">╭─ Log ──────────────────────────────────────╮ ╭─ Status ──╮
+│ 12.5 s Info    Step 5 done                 │ │ t:  120 s │
+│ 12.5 s Info    Step 6 done                 │ │ dt: 0.5 s │
+│ 12.5 s Info    Step 7 done                 │ │           │
+│ 12.5 s Info    Step 8 done                 │ │           │
+╰────────────────────────────────────────────╯ ╰───────────╯</code></pre><p><code>LogView</code> is an immutable snapshot of the buffer, so the view of a live region creates a new one for each frame (see <a href="../live/#Live-Output">Live Output</a>). Records that scroll out of the pane are lost unless they are also written elsewhere; teeing to a file logger is the recommended pattern.</p><h2 id="A-complete-example"><a class="docs-heading-anchor" href="#A-complete-example">A complete example</a><a id="A-complete-example-1"></a><a class="docs-heading-anchor-permalink" href="#A-complete-example" title="Permalink"></a></h2><pre><code class="language-julia hljs">using PrettyTerminals
+using Logging
+import PrettyTerminals as PT
+
+# Replace this structure and `step!` with your simulation.
+mutable struct Simulation
+    t::Float64         # ................................................... Time [s]
+    altitude::Float64  # .............................................. Altitude [km]
+end
+
+function step!(sim::Simulation)
+    sleep(0.005)
+    sim.t        += 0.5
+    sim.altitude -= 0.01
+    return nothing
+end
+
+function status_panel(sim::Simulation)
+    return PT.Panel(
+        PT.KeyValue([&quot;t&quot; =&gt; sim.t, &quot;altitude&quot; =&gt; round(sim.altitude; digits = 2)]);
+        title = &quot;Status&quot;,
+        width = PT.Fixed(32),
+    )
+end
+
+n   = 1000
+sim = Simulation(0.0, 700.0)
+bar = PT.ProgressBar(; total = n, description = &quot;Propagating&quot;)
+
+with_logger(PT.PrettyLogger(; time_source = () -&gt; sim.t)) do
+    PT.live() do region
+        PT.update!(() -&gt; PT.VStack(status_panel(sim), bar), region)
+
+        for k in 1:n
+            step!(sim)
+
+            # Printed above the live region, in the scrollback.
+            k % 250 == 0 &amp;&amp; @info &quot;Checkpoint&quot; k
+
+            # Advance the bar, which also requests a draw of the region.
+            PT.next!(bar)
+        end
+    end
+end</code></pre></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../progress/">« Progress</a><a class="docs-footer-nextpage" href="../figures/">Figures »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Saturday 26 December 2026 13:50">Saturday 26 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
