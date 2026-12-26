@@ -127,7 +127,7 @@
             pretty_terminal(String, Panel("x"); color, display_size = (24, 80))
 
             live(; io, interactive = true) do region
-                set_view!(() -> VStack(Any[ProgressBar(; io)]...), region)
+                update!(() -> VStack(Any[ProgressBar(; io)]...), region)
 
                 with_logger(PrettyLogger(io)) do
                     @info "Step" k = 1
@@ -146,7 +146,7 @@
             bar = ProgressBar(; total = 3, description = "Work", io)
 
             live(; io, interactive = true, color, min_interval = 0, options...) do region
-                set_view!(() -> VStack(Rule("Live"), bar), region)
+                update!(() -> VStack(Rule("Live"), bar), region)
 
                 with_logger(PrettyLogger(io; color, options...)) do
                     for k in progress(1:3; bar)

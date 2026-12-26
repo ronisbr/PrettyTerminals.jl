@@ -74,7 +74,7 @@ bar = PT.ProgressBar(; total = n, description = "Propagating")
 
 with_logger(PT.PrettyLogger(; time_source = () -> t[])) do
     PT.live() do region
-        PT.set_view!(region) do
+        PT.update!(region) do
             PT.VStack(PT.Panel("t = $(t[]) s"; title = "Status"), bar)
         end
 

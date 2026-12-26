@@ -62,7 +62,7 @@ Creating a bar or a spinner draws nothing. It is shown in one of two ways:
 
    ```julia
    PT.live() do region
-       PT.set_view!(() -> PT.VStack(status_panel(sim), bar), region)
+       PT.update!(() -> PT.VStack(status_panel(sim), bar), region)
        ...
    end
    ```
@@ -126,7 +126,7 @@ Nested progress is shown as stacked bars, indented under their parents. Inside a
 region of your own, place these bars in the view with [`progress_bars`](@ref):
 
 ```julia
-PT.set_view!(region) do
+PT.update!(region) do
     PT.VStack(status_panel(sim), PT.progress_bars(logger)...)
 end
 ```

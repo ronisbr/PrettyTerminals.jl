@@ -211,7 +211,7 @@ end
 
         # A record stored while a region is active requests a draw.
         PT.live(; io, live_options()...) do region
-            PT.set_view!(() -> PT.LogView(buffer; height = PT.Fixed(1)), region)
+            PT.update!(() -> PT.LogView(buffer; height = PT.Fixed(1)), region)
             take!(io)
 
             with_logger(PT.PrettyLogger(io; logger_options(; buffer)...)) do
@@ -361,7 +361,7 @@ end
 
         # The bars can be placed in the view of a live region.
         PT.live(; io, live_options(; display_size = (10, 50))...) do region
-            PT.set_view!(() -> PT.VStack("status", PT.progress_bars(logger)...), region)
+            PT.update!(() -> PT.VStack("status", PT.progress_bars(logger)...), region)
             take!(io)
 
             with_logger(logger) do

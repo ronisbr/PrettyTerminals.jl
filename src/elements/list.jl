@@ -5,7 +5,6 @@
 ############################################################################################
 
 public List, ListFormat, ListStyle
-public list_format__bullet, list_format__number, list_format__alpha, list_format__roman
 
 # Valid marker kinds of a list.
 const _LIST_MARKERS = (:bullet, :number, :alpha, :roman)
@@ -59,18 +58,6 @@ Faces of a [`List`](@ref). Unset fields are taken from the theme.
     marker::Union{Nothing, Face} = nothing
     item::Union{Nothing, Face}   = nothing
 end
-
-"List format with bullets."
-const list_format__bullet = ListFormat(; marker = :bullet)
-
-"List format with Arabic numbers."
-const list_format__number = ListFormat(; marker = :number)
-
-"List format with lowercase letters."
-const list_format__alpha = ListFormat(; marker = :alpha)
-
-"List format with lowercase Roman numerals."
-const list_format__roman = ListFormat(; marker = :roman)
 
 default_element_theme(::Type{ListFormat}) = ListFormat(; marker = :bullet, indent = 2)
 default_element_theme(::Type{ListStyle}) = ListStyle(; marker = _face(; foreground = :blue))

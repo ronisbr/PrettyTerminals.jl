@@ -4,7 +4,7 @@
 #
 ############################################################################################
 
-public HStack, HStackFormat, HStackStyle, hstack_format__ascii
+public HStack, HStackFormat, HStackStyle
 
 """
     struct HStackFormat <: _ElementOptions
@@ -52,14 +52,11 @@ Faces of an [`HStack`](@ref). Unset fields are taken from the theme.
     divider::Union{Nothing, Face} = nothing
 end
 
-"Horizontal stack format that uses only ASCII characters."
-const hstack_format__ascii = HStackFormat(; divider = :ascii)
-
 default_element_theme(::Type{HStackFormat}) =
     HStackFormat(; divider = :none, cross_alignment = :t)
 default_element_theme(::Type{HStackStyle}) =
     HStackStyle(; divider = _face(; foreground = :bright_black))
-ascii_element_theme(::Type{HStackFormat}) = hstack_format__ascii
+ascii_element_theme(::Type{HStackFormat}) = HStackFormat(; divider = :ascii)
 
 """
     struct HStack <: AbstractElement

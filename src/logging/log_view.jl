@@ -99,7 +99,7 @@ bottom.
 buffer = LogBuffer(200)
 
 live() do region
-    set_view!(region) do
+    update!(region) do
         HStack(Panel(LogView(buffer; height = Fixed(6)); title = "Log"), status_panel(sim))
     end
 

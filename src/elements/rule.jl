@@ -5,7 +5,6 @@
 ############################################################################################
 
 public Rule, RuleFormat, RuleStyle
-public rule_format__single, rule_format__double, rule_format__thick, rule_format__ascii
 
 """
     struct RuleFormat <: _ElementOptions
@@ -53,18 +52,6 @@ Faces of a [`Rule`](@ref). Unset fields are taken from the theme.
     title::Union{Nothing, Face} = nothing
 end
 
-"Rule format with a single line."
-const rule_format__single = RuleFormat(; line = :single)
-
-"Rule format with a double line."
-const rule_format__double = RuleFormat(; line = :double)
-
-"Rule format with a thick line."
-const rule_format__thick = RuleFormat(; line = :thick)
-
-"Rule format that uses only ASCII characters."
-const rule_format__ascii = RuleFormat(; line = :ascii)
-
 default_element_theme(::Type{RuleFormat}) =
     RuleFormat(; line = :single, title_alignment = :l)
 
@@ -74,7 +61,7 @@ function default_element_theme(::Type{RuleStyle})
     )
 end
 
-ascii_element_theme(::Type{RuleFormat}) = rule_format__ascii
+ascii_element_theme(::Type{RuleFormat}) = RuleFormat(; line = :ascii)
 
 """
     struct Rule <: AbstractElement

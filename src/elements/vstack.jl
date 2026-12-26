@@ -4,7 +4,7 @@
 #
 ############################################################################################
 
-public VStack, VStackFormat, VStackStyle, vstack_format__ascii
+public VStack, VStackFormat, VStackStyle
 
 """
     struct VStackFormat <: _ElementOptions
@@ -52,14 +52,11 @@ Faces of a [`VStack`](@ref). Unset fields are taken from the theme.
     divider::Union{Nothing, Face} = nothing
 end
 
-"Vertical stack format that uses only ASCII characters."
-const vstack_format__ascii = VStackFormat(; divider = :ascii)
-
 default_element_theme(::Type{VStackFormat}) =
     VStackFormat(; divider = :none, cross_alignment = :l)
 default_element_theme(::Type{VStackStyle}) =
     VStackStyle(; divider = _face(; foreground = :bright_black))
-ascii_element_theme(::Type{VStackFormat}) = vstack_format__ascii
+ascii_element_theme(::Type{VStackFormat}) = VStackFormat(; divider = :ascii)
 
 """
     struct VStack <: AbstractElement

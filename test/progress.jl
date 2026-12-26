@@ -141,7 +141,7 @@
         bar = PT.ProgressBar(; total = 4, description = "Work", io)
 
         PT.live(; io, live_options(; display_size = (10, 40), unicode = false)...) do region
-            PT.set_view!(region) do
+            PT.update!(region) do
                 PT.VStack(PT.Rule("Sim"), bar)
             end
 

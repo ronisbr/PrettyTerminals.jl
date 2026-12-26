@@ -188,7 +188,7 @@ bar = PT.ProgressBar(; total = n, description = "Propagating")
 
 with_logger(PT.PrettyLogger(; time_source = () -> sim.t)) do
     PT.live() do region
-        PT.set_view!(() -> PT.VStack(status_panel(sim), bar), region)
+        PT.update!(() -> PT.VStack(status_panel(sim), bar), region)
 
         for k in 1:n
             step!(sim)

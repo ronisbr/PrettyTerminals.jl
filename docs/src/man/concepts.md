@@ -74,10 +74,11 @@ The error lists the valid values:
 PT.Panel("x"; border = :wavy)
 ```
 
-Whole preset objects are constants named `<element>_format__<name>`:
+Formats that set several fields together have presets, which are constants named
+`<element>_format__<name>`:
 
 ```@example concepts
-pretty_terminal(PT.Tree(PT.TreeNode("root", ["a", "b"]); format = PT.tree_format__rounded))
+pretty_terminal(PT.Gauge(0.6; format = PT.gauge_format__blocks, width = PT.Fixed(30)))
 ```
 
 ## `nothing` means "not set"

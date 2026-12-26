@@ -276,7 +276,7 @@ Mutable state of a progress bar. It is advanced with [`next!`](@ref) or
 Creating a bar draws nothing. A bar is shown in one of two ways:
 
 - Placed in the view of a live region, where it is converted to a
-  [`ProgressLine`](@ref) for each frame: `set_view!(() -> VStack(status, bar), region)`.
+  [`ProgressLine`](@ref) for each frame: `update!(() -> VStack(status, bar), region)`.
 - By itself: if there is no live region on its stream when it starts, which happens at the
   first [`next!`](@ref) or with [`start!`](@ref), the package shows it in a region of its
   own. Bars shown this way are stacked, and each one is removed when it finishes.

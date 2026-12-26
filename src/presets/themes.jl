@@ -20,11 +20,11 @@ Theme in which every shape uses only ASCII characters, regardless of what the te
 supports.
 """
 const theme__ascii = Theme(;
-    panel_format         = panel_format__ascii,
-    rule_format          = rule_format__ascii,
-    hstack_format        = hstack_format__ascii,
-    vstack_format        = vstack_format__ascii,
-    tree_format          = tree_format__ascii,
+    panel_format         = PanelFormat(; border = :ascii),
+    rule_format          = RuleFormat(; line = :ascii),
+    hstack_format        = HStackFormat(; divider = :ascii),
+    vstack_format        = VStackFormat(; divider = :ascii),
+    tree_format          = TreeFormat(; guides = :ascii),
     list_format          = ListFormat(; marker = "*"),
     badge_format         = badge_format__brackets,
     bar_format           = bar_format__ascii,

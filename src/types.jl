@@ -5,7 +5,7 @@
 ############################################################################################
 
 public AbstractElement, AbstractSize, Fixed, Fit, Fill, Fraction, Insets, Layout
-public Measurement, RenderedBlock, content, layout, format, style
+public Measurement, RenderedBlock
 
 ############################################################################################
 #                                         Elements                                         #
@@ -25,35 +25,6 @@ characters, or `nothing`), and `style` (faces, or `nothing`). It must implement
 and overflow are then applied by the generic [`measure`](@ref) and [`render`](@ref).
 """
 abstract type AbstractElement end
-
-"""
-    content(el::AbstractElement) -> Any
-
-Return what the element `el` shows.
-"""
-content(el::AbstractElement) = el.content
-
-"""
-    layout(el::AbstractElement) -> Layout
-
-Return the geometry of the element `el`.
-"""
-layout(el::AbstractElement) = el.layout
-
-"""
-    format(el::AbstractElement) -> Any
-
-Return the object with the shapes and characters of the element `el`, or `nothing` if the
-element has none.
-"""
-format(el::AbstractElement) = el.format
-
-"""
-    style(el::AbstractElement) -> Any
-
-Return the object with the faces of the element `el`, or `nothing` if the element has none.
-"""
-style(el::AbstractElement) = el.style
 
 """
     abstract type _ElementOptions

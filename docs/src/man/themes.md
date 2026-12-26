@@ -18,7 +18,7 @@ only; layout defaults belong to each element.
 theme = PT.Theme(;
     panel_format = PT.PanelFormat(; border = :double, title_alignment = :c),
     panel_style  = PT.PanelStyle(; border = Face(; foreground = :magenta)),
-    rule_format  = PT.rule_format__double,
+    rule_format  = PT.RuleFormat(; line = :double),
 )
 
 el = PT.VStack(PT.Rule("Themed"), PT.Panel("Hello"; title = "Title"); width = PT.Fixed(30))

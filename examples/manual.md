@@ -164,7 +164,7 @@ A live region is redrawn in place at the bottom of the terminal, and everything 
 bar = PT.ProgressBar(; total = n, description = "Propagating")
 
 PT.live() do region
-    PT.set_view!(region) do
+    PT.update!(region) do
         PT.VStack(PT.Panel(status(sim); title = "Status"), bar)
     end
 
@@ -175,7 +175,7 @@ PT.live() do region
 end
 ```
 
-`PT.update!(region, el)` replaces what the region shows, and `PT.set_view!` installs a function that builds the element for each frame.
+`PT.update!(region, el)` replaces what the region shows. With a function instead of an element, as above, the element is built for each frame.
 
 !!! warning
     A view function must only build elements; it must never print.

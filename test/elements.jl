@@ -370,9 +370,11 @@ f(x) = 2x
         test_reference(
             "tree__rounded_indent", PT.Tree(SAMPLE_TREE; guides = :rounded, indent = 4)
         )
-        test_reference("tree__thick", PT.Tree(SAMPLE_TREE; format = PT.tree_format__thick))
         test_reference(
-            "tree__double", PT.Tree(SAMPLE_TREE; format = PT.tree_format__double)
+            "tree__thick", PT.Tree(SAMPLE_TREE; format = PT.TreeFormat(; guides = :thick))
+        )
+        test_reference(
+            "tree__double", PT.Tree(SAMPLE_TREE; format = PT.TreeFormat(; guides = :double))
         )
         test_reference("tree__leaf", PT.Tree("alone"))
         test_reference(

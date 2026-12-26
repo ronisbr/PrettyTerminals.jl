@@ -90,7 +90,7 @@ end
         PT.live(; io, live_options()...) do region
             @test String(take!(io)) == "\e[?25l\r\e[J"
 
-            PT.set_view!(region) do
+            PT.update!(region) do
                 count[] += 1
                 "frame $(count[])"
             end
@@ -101,7 +101,7 @@ end
             @test String(take!(io)) == "\e[1A\rframe 2\e[K\n\e[J"
 
             # Both argument orders are accepted.
-            PT.set_view!(region, () -> PT.Rule("r"; width = PT.Fixed(7)))
+            PT.update!(region, () -> PT.Rule("r"; width = PT.Fixed(7)))
             @test String(take!(io)) == "\e[1A\r─ r ───\e[K\n\e[J"
         end
 
@@ -443,7 +443,7 @@ end
 
     @testset "Theme" begin
         io    = IOBuffer()
-        theme = PT.Theme(; panel_format = PT.panel_format__double)
+        theme = PT.Theme(; panel_format = PT.PanelFormat(; border = :double))
 
         # The theme in effect when the session starts is used for every frame.
         region = PT.with_theme(theme) do

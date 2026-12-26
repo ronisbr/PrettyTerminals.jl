@@ -5,8 +5,6 @@
 ############################################################################################
 
 public Panel, PanelFormat, PanelStyle
-public panel_format__rounded, panel_format__single, panel_format__double
-public panel_format__thick, panel_format__ascii, panel_format__borderless
 
 """
     struct PanelFormat <: _ElementOptions
@@ -78,24 +76,6 @@ Faces of a [`Panel`](@ref). Unset fields are taken from the theme.
     background::Union{Nothing, Face} = nothing
 end
 
-"Panel format with rounded corners."
-const panel_format__rounded = PanelFormat(; border = :rounded)
-
-"Panel format with single lines."
-const panel_format__single = PanelFormat(; border = :single)
-
-"Panel format with double lines."
-const panel_format__double = PanelFormat(; border = :double)
-
-"Panel format with thick lines."
-const panel_format__thick = PanelFormat(; border = :thick)
-
-"Panel format that uses only ASCII characters."
-const panel_format__ascii = PanelFormat(; border = :ascii)
-
-"Panel format without border."
-const panel_format__borderless = PanelFormat(; border = :none)
-
 function default_element_theme(::Type{PanelFormat})
     return PanelFormat(;
         border             = :rounded,
@@ -113,7 +93,7 @@ function default_element_theme(::Type{PanelStyle})
     )
 end
 
-ascii_element_theme(::Type{PanelFormat}) = panel_format__ascii
+ascii_element_theme(::Type{PanelFormat}) = PanelFormat(; border = :ascii)
 
 """
     struct Panel <: AbstractElement

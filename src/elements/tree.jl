@@ -5,8 +5,6 @@
 ############################################################################################
 
 public Tree, TreeNode, TreeFormat, TreeStyle
-public tree_format__single, tree_format__rounded, tree_format__thick, tree_format__double
-public tree_format__ascii
 
 # Characters of each guide set: branch to a child, branch to the last child, vertical
 # continuation, and horizontal line.
@@ -117,25 +115,10 @@ Faces of a [`Tree`](@ref). Unset fields are taken from the theme.
     label::Union{Nothing, Face} = nothing
 end
 
-"Tree format with single-line guides."
-const tree_format__single = TreeFormat(; guides = :single)
-
-"Tree format with rounded guides."
-const tree_format__rounded = TreeFormat(; guides = :rounded)
-
-"Tree format with thick guides."
-const tree_format__thick = TreeFormat(; guides = :thick)
-
-"Tree format with double-line guides."
-const tree_format__double = TreeFormat(; guides = :double)
-
-"Tree format that uses only ASCII characters."
-const tree_format__ascii = TreeFormat(; guides = :ascii)
-
 default_element_theme(::Type{TreeFormat}) = TreeFormat(; guides = :single, indent = 2)
 default_element_theme(::Type{TreeStyle}) =
     TreeStyle(; guide = _face(; foreground = :bright_black))
-ascii_element_theme(::Type{TreeFormat}) = tree_format__ascii
+ascii_element_theme(::Type{TreeFormat}) = TreeFormat(; guides = :ascii)
 
 """
     struct Tree <: AbstractElement

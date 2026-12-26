@@ -4,7 +4,7 @@
 #
 ############################################################################################
 
-public LiveRegion, live, start_live, stop!, update!, set_view!, redraw!
+public LiveRegion, live, start_live, stop!, update!, redraw!
 
 """
     mutable struct _KeptMeasurements
@@ -35,12 +35,11 @@ _KeptMeasurements() = _KeptMeasurements(IdDict{Any, Any}(), 0, nothing, false)
 Area at the bottom of the terminal output that is redrawn in place. It is created by
 [`start_live`](@ref) or [`live`](@ref) and must not be constructed or modified directly.
 
-A region shows a *view*: either one immutable element, replaced with
-[`update!`](@ref), or a function that returns the element to draw each frame, set with
-[`set_view!`](@ref). There is at most one region per output stream; several live things
-share it by being composed in the view. While a region is active, everything printed by
-[`pretty_terminal`](@ref) and by [`PrettyLogger`](@ref) to the same stream appears above
-it.
+A region shows a *view*, set with [`update!`](@ref): either one immutable element or a
+function that returns the element to draw each frame. There is at most one region per output
+stream; several live things share it by being composed in the view. While a region is active,
+everything printed by [`pretty_terminal`](@ref) and by [`PrettyLogger`](@ref) to the same
+stream appears above it.
 """
 mutable struct LiveRegion
     # == Private Fields ====================================================================
@@ -108,7 +107,7 @@ end
 
 Start a live session and return its region. `view` is the element to show first, or a
 function without arguments that returns the element to draw each frame; it can be omitted
-and set later with [`update!`](@ref) or [`set_view!`](@ref).
+and set later with [`update!`](@ref).
 
 The session must be ended with [`stop!`](@ref). Prefer [`live`](@ref), which guarantees
 that the terminal is restored.
@@ -206,7 +205,7 @@ end
 bar = ProgressBar(; total = 100)
 
 live() do region
-    set_view!(region) do
+    update!(region) do
         VStack(Rule("Simulation"), bar)
     end
 
@@ -227,15 +226,33 @@ function live(f::Function, @nospecialize(view = nothing); kwargs...)
 end
 
 """
-    update!(region::LiveRegion, el) -> Nothing
+    update!(region::LiveRegion, view) -> Nothing
+    update!(f::Function, region::LiveRegion) -> Nothing
 
-Replace what the `region` shows with `el`, an element or anything that
-[`element`](@ref) can convert, and request a draw. The call is cheap when repeated very
-often, because draws closer than the minimum interval of the region are skipped; the last
-element is always shown when the session ends.
+Replace what the `region` shows with `view` and request a draw. The call is cheap when
+repeated very often, because draws closer than the minimum interval of the region are
+skipped; the last view is always shown when the session ends.
+
+The `view` is an element, or anything that [`element`](@ref) can convert, or a function `f`
+without arguments that is called for each frame and returns one of them. Mutable states such
+as a [`ProgressBar`](@ref) can be placed directly in the tree that the function returns. It is
+called with the lock of the region held, possibly from a background task, so it must be quick
+and must not print.
+
+# Extended help
+
+## Examples
+
+```julia
+update!(region, Panel("Step 1"))
+
+update!(region) do
+    HStack(status_panel(sim), VStack(bar_a, bar_b); gap = 2)
+end
+```
 """
-function update!(region::LiveRegion, @nospecialize(el))
-    converted = element(el)
+function update!(region::LiveRegion, @nospecialize(view))
+    converted = view isa Function ? view : element(view)
 
     @lock region._lock begin
         region._view = converted
@@ -246,37 +263,7 @@ function update!(region::LiveRegion, @nospecialize(el))
     return nothing
 end
 
-"""
-    set_view!(f::Function, region::LiveRegion) -> Nothing
-    set_view!(region::LiveRegion, f::Function) -> Nothing
-
-Make the `region` call `f()` to obtain the element to draw each frame, and request a draw.
-`f` must return an element or anything that [`element`](@ref) can convert; mutable states
-such as a [`ProgressBar`](@ref) can be placed directly in the returned tree. It is called
-with the lock of the region held, possibly from a background task, so it must be quick and
-must not print.
-
-# Extended help
-
-## Examples
-
-```julia
-set_view!(region) do
-    HStack(status_panel(sim), VStack(bar_a, bar_b); gap = 2)
-end
-```
-"""
-function set_view!(f::Function, region::LiveRegion)
-    @lock region._lock begin
-        region._view = f
-    end
-
-    redraw!(region)
-
-    return nothing
-end
-
-set_view!(region::LiveRegion, f::Function) = set_view!(f, region)
+update!(f::Function, region::LiveRegion) = update!(region, f)
 
 """
     redraw!(region::LiveRegion; kwargs...) -> Nothing

@@ -143,7 +143,7 @@ bars in the view of a live region.
 ## Examples
 
 ```julia
-set_view!(region) do
+update!(region) do
     VStack(status_panel(sim), progress_bars(logger)...)
 end
 ```

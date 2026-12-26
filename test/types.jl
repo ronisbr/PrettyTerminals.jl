@@ -91,13 +91,4 @@
         block = PT.RenderedBlock(["abcdef", "x"], 3)
         @test [String(l) for l in block.lines] == ["abc", "x  "]
     end
-
-    @testset "Accessors" begin
-        el = PT.Panel("x")
-
-        @test PT.content(el) isa PT.TextBlock
-        @test PT.layout(el) isa PT.Layout
-        @test PT.format(el) isa PT.PanelFormat
-        @test PT.style(el) isa PT.PanelStyle
-    end
 end

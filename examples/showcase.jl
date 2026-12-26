@@ -282,7 +282,7 @@ show_case(
     PT.HStack(
         PT.Tree(root),
         PT.Tree(root; guides = :rounded, indent = 4),
-        PT.Tree(root; format = PT.tree_format__double);
+        PT.Tree(root; format = PT.TreeFormat(; guides = :double));
         gap = 6,
     ),
 )
@@ -424,7 +424,7 @@ themed = PT.VStack(
 theme = PT.Theme(;
     panel_format = PT.PanelFormat(; border = :double, title_alignment = :c),
     panel_style  = PT.PanelStyle(; border = Face(; foreground = :magenta)),
-    rule_format  = PT.rule_format__double,
+    rule_format  = PT.RuleFormat(; line = :double),
     rule_style   = PT.RuleStyle(; line = Face(; foreground = :magenta)),
 )
 
@@ -764,7 +764,7 @@ with_logger(
 ) do
     PT.live() do region
         # The view is called for each frame; it must only build elements.
-        PT.set_view!(region) do
+        PT.update!(region) do
             return PT.VStack(
                 PT.Rule("Simulation"; title_alignment = :c),
                 PT.HStack(

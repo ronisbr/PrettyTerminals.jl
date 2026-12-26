@@ -10,12 +10,12 @@
         @test sprint(show, theme) == "Theme(panel_format)"
 
         theme = PT.Theme(;
-            panel_format = PT.panel_format__ascii, rule_style = PT.RuleStyle()
+            panel_format = PT.PanelFormat(; border = :ascii), rule_style = PT.RuleStyle()
         )
         @test sprint(show, theme) == "Theme(panel_format, rule_style)"
 
         # Objects are passed only by keyword.
-        @test_throws MethodError PT.Theme(PT.panel_format__ascii)
+        @test_throws MethodError PT.Theme(PT.PanelFormat(; border = :ascii))
 
         @test_throws ArgumentError PT.Theme(; panel_style = PT.PanelFormat())
         @test PT._theme__key(PT.HStackFormat) === :hstack_format
@@ -61,7 +61,7 @@
     end
 
     @testset "Scoped Theme" begin
-        theme = PT.Theme(; panel_format = PT.panel_format__double)
+        theme = PT.Theme(; panel_format = PT.PanelFormat(; border = :double))
 
         inside = PT.with_theme(theme) do
             render_string(PT.Panel("x"))
@@ -71,7 +71,7 @@
         @test startswith(render_string(PT.Panel("x")), "╭")
 
         # The keyword has priority over the scope.
-        other = PT.Theme(; panel_format = PT.panel_format__thick)
+        other = PT.Theme(; panel_format = PT.PanelFormat(; border = :thick))
 
         inside = PT.with_theme(theme) do
             render_string(PT.Panel("x"); theme = other)
@@ -118,7 +118,7 @@
     @testset "Deriving a Theme" begin
         base = PT.Theme(;
             panel_format = PT.PanelFormat(; border = :double, title_alignment = :c),
-            rule_format  = PT.rule_format__double,
+            rule_format  = PT.RuleFormat(; line = :double),
         )
 
         theme = PT.Theme(base; panel_format = PT.PanelFormat(; border = :thick))

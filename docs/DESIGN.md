@@ -117,7 +117,7 @@ The decisions in §3 extend this to four orthogonal parts per element:
 | D22 | Mutability | **Immutable elements, mutable live state.** | Mutable elements; lazy content |
 | D23 | Overflow | **`overflow` field in `Layout`** (`:wrap`, `:crop`, `:ellipsis`) with per-element defaults. | Always wrap; always crop |
 | D24 | Progress | **Own API + ProgressLogging.jl records.** | Own API only; ProgressLogging only |
-| D25 | Composition of live states (was O1) | **View function**: the region re-evaluates a function that returns a fresh immutable element tree each frame (`set_view!`). Nothing appears in a region unless its view places it. | Slots; reference elements |
+| D25 | Composition of live states (was O1) | **View function**: the region re-evaluates a function that returns a fresh immutable element tree each frame (`set_view!`, which is `update!` since D192). Nothing appears in a region unless its view places it. | Slots; reference elements |
 | D26 | Live refresh driver (was O2) | **Both**: caller-driven and throttled by default, optional background task (`auto_refresh`). | Calls only; timer only |
 | D27 | Raw `print` during a live session (was O3) | **Opt-in capture** by keyword (`capture_output = true`); not handled by default. | Always captured; never handled |
 | D28 | Simulation time in log records (was O4) | **Both**: `time_source` callback on the logger, overridden per record by the reserved key `_time`. | Reserved key only; callback only |
@@ -179,9 +179,9 @@ The decisions in §3 extend this to four orthogonal parts per element:
 | D84 | Hook for the ASCII counterpart of a format type | **`ascii_element_theme(T)`**, paired with **[D83]**. | `ascii_preset`; `ascii_fallback` |
 | D85 | Format and style with the theme applied | **`themed_format(el, ctx)` and `themed_style(el, ctx)`.** | `resolve_format` and `resolve_style`; single `resolve_theme` |
 | D86 | Names of the element types | **`TextBlock`, `Panel`, `Rule`, `Spacer`, `HStack`, `VStack`, `Grid`, `Tree`, `List`, `KeyValue`, `Badge`, `Table`, `MarkdownText`, `Code`, `Bar`, `Gauge`, `Sparkline`, `LogRecord`, `LogView`, `ProgressLine`.** | `Text` and `Markdown`; other names |
-| D87 | Names of the other public types and verbs | **`LiveRegion`, `LogBuffer`, `PrettyLogger`, `ProgressBar`, `Spinner`, `TreeNode`, `Theme`, `Layout`, `Insets`, `RenderContext`, `RenderedBlock`, `Measurement`; `live`, `start_live`, `stop!`, `update!`, `set_view!`, `redraw!`, `progress`, `next!`, `finish!`, `start!`, `element`, `measure`, `render`, `measure_content`, `render_content`, `with_theme`.** | `refresh!` instead of `redraw!`; other names |
+| D87 | Names of the other public types and verbs | *Superseded in part by D192:* `set_view!` was removed. **`LiveRegion`, `LogBuffer`, `PrettyLogger`, `ProgressBar`, `Spinner`, `TreeNode`, `Theme`, `Layout`, `Insets`, `RenderContext`, `RenderedBlock`, `Measurement`; `live`, `start_live`, `stop!`, `update!`, `set_view!`, `redraw!`, `progress`, `next!`, `finish!`, `start!`, `element`, `measure`, `render`, `measure_content`, `render_content`, `with_theme`.** | `refresh!` instead of `redraw!`; other names |
 | D88 | Names of the format fields | **As implemented** (for example `divider`, `cross_alignment`, `guides`, `indent`, `marker`, `left_cap`, `right_cap`, `filled`, `track`, `track_start`, `levels`, `heading_line`, `quote_bar`, `spinner_frames`, `done_mark`, `arrangement`, `time_unit`). | `quote_marker`; other names |
-| D89 | Names of the preset constants | **As implemented**, including `panel_format__borderless` and `badge_format__plain`. | `panel_format__none`; other names |
+| D89 | Names of the preset constants | *Superseded in part by D191:* the presets that set one symbol were removed. **As implemented**, including `panel_format__borderless` and `badge_format__plain`. | `panel_format__none`; other names |
 | D90 | Nested numbered lists | **Hierarchical numbers** that carry the number of the parent item (`2.1.`). | Restart at 1; nested lists always bulleted |
 | D91 | Text of plain values | **Compact `print`**: strings without quotes, symbols without colon, shortened floats. | Compact `show`; full-precision `print` |
 | D92 | Syntax highlighting in `Code` | **Only when `language` is `"julia"`.** | Julia unless told otherwise; separate switch |
@@ -283,6 +283,9 @@ The decisions in §3 extend this to four orthogonal parts per element:
 | D188 | Names in the simplification of the code | **Private names may change, together with the tests that use them. A public name may be simplified only after the author approves that change, which is recorded as its own decision.** *Rejected:* changing only private names; changing no name. |
 | D189 | Region left open on a stream | **New method `stop!(io = stdout)`, which ends the live session that is open on a stream, whoever started it. The error about a second region tells the user to call it.** A `progress` loop that ends early (`break`, `return`, an error) leaves the region of the package (D42) open, because Julia does not tell the iterator that the loop ended. The unfinished bars are removed from the screen. *Rejected:* a region of the package that gives way to `live`; a block form `progress(f, itr)`; only explaining it in the documentation. |
 | D190 | Location of this document | **`docs/DESIGN.md`: with the documentation, but outside `docs/src/`, so that it is not part of the website.** Before, it was `PrettyTerminals_DESIGN.md` at the root. *Rejected:* `docs/src/dev/design.md`, published for contributors; `DESIGN.md` at the root. |
+| D191 | Presets that set only one symbol | **Removed: the 21 constants `panel_format__*`, `rule_format__*`, `hstack_format__ascii`, `vstack_format__ascii`, `tree_format__*`, and `list_format__*`. The keyword of the element (`border = :double`) or the format object (`PanelFormat(; border = :double)`) gives the same result.** The 15 presets of the other formats stay: those of the log records (D18) and those that set characters or several fields. *Rejected:* keeping all of them; removing also the other presets. |
+| D192 | Verb that sets the content of a live region | **Only `update!`, whose argument is an element or a function that is called for each frame, as in `start_live`. The function can be a `do` block: `update!(region) do ... end`. `set_view!` was removed.** *Rejected:* keeping both verbs; keeping `set_view!` only with a `do` block. |
+| D193 | Functions `content`, `layout`, `format`, and `style` | **Removed: they returned the field with the same name, and the package did not use them. The four fields are the public reading interface of an element.** *Rejected:* keeping them; calling them in the package, so that an element could compute these values. |
 
 ---
 
@@ -306,14 +309,7 @@ struct Panel <: AbstractElement
 end
 ```
 
-Accessors form the public reading interface **[P]**:
-
-```julia
-content(el::AbstractElement) = el.content
-layout(el::AbstractElement)  = el.layout
-format(el::AbstractElement)  = el.format
-style(el::AbstractElement)   = el.style
-```
+These four fields are the public reading interface of an element **[D193]**.
 
 Rules **[P]**:
 
@@ -416,7 +412,7 @@ end
 Naming **[D10]**:
 
 - Enumerations are symbols, validated at construction with an error that lists the valid values: `border = :rounded`, alignments `:l` / `:c` / `:r` and `:t` / `:m` / `:b`.
-- Whole preset objects are constants named `<element>_format__<name>`: `panel_format__ascii`, `tree_format__rounded`, `log_format__tree`.
+- Whole preset objects are constants named `<element>_format__<name>`: `gauge_format__ascii`, `badge_format__brackets`, `log_format__tree`. A shape selected by one symbol has no preset **[D191]**.
 
 ### 4.5 `style` objects [D2, D5]
 
@@ -440,7 +436,7 @@ A `Theme` bundles the default `*Format` and `*Style` of every element:
 
 ```julia
 theme = Theme(;
-    panel_format = panel_format__ascii,
+    panel_format = PanelFormat(; border = :ascii),
     panel_style  = PanelStyle(; border = Face(; foreground = :magenta)),
 )
 
@@ -619,7 +615,7 @@ Cross-axis placement of children and optional dividers belong to the container's
 
 | Element | Content | `format` | `style` | Notes |
 |---|---|---|---|---|
-| `Tree` | hierarchical data (**[O9]**) | guide set, indent | `guide`, `label` | Presets `tree_format__rounded`, `tree_format__ascii`, … |
+| `Tree` | hierarchical data (**[O9]**) | guide set, indent | `guide`, `label` | |
 | `List` | items (strings, elements, nested lists) | `marker` (`:bullet`, `:number`, `:alpha`, `:roman`, or a string), `indent` | `marker`, `item` | |
 | `KeyValue` | pairs / `NamedTuple` / dictionary | `separator`, `key_alignment` | `key`, `separator`, `value` | Keys aligned in a column. |
 | `Badge` | short string | caps / inner padding | `badge` | One-line inline tag. |
@@ -845,7 +841,7 @@ Conventions mirrored from PrettyTables.jl. Items marked **[P]** should be checke
 
 - Types in `CamelCase`; functions and variables in `snake_case`.
 - Per-element companions are always `<Element>Format` and `<Element>Style`.
-- Presets use a double underscore between family and name: `panel_format__ascii`, `theme__default` **[D10]**.
+- Presets use a double underscore between family and name: `gauge_format__ascii`, `theme__default` **[D10]**.
 - Enumerations are symbols; short forms for alignment (`:l`, `:c`, `:r`, `:t`, `:m`, `:b`).
 - Internal functions are prefixed with `_` **[P]**.
 - Mutating functions end with `!` (`update!`, `stop!`, `next!`).
@@ -1013,7 +1009,7 @@ Decided by the package author on 2026-11-24.
 Some examples above were written before the resolutions and no longer match the API:
 
 - With **[D29]**, names other than `pretty_terminal` are qualified: `PT.Panel`, `PT.Fixed`, and so on, after `import PrettyTerminals as PT`.
-- With **[D25]** and **[D42]**, the example of §18 places the bar in the view, `set_view!(() -> VStack(status_panel(sim), bar), region)`, instead of relying on `progress(1:n)` inside the live region. Outside a live region, `progress(1:n)` shows its bar by itself.
+- With **[D25]** and **[D42]**, the example of §18 places the bar in the view, `update!(() -> VStack(status_panel(sim), bar), region)` (**[D192]**), instead of relying on `progress(1:n)` inside the live region. Outside a live region, `progress(1:n)` shows its bar by itself.
 - With **[D44]**, the example of §9.2 is `LogRecord(:info, "Custom record", ["t" => 12.0])`.
 - With **[D35]**, the default `Insets(0)` of §4.2 is `Insets()`.
 - With **[D72]**, the `gap` field of §4.2 holds a named tuple, and the example of §6.3 is `Grid([a b; c d]; gap = (; columns = 1))`.
