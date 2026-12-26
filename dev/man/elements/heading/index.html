@@ -9,17 +9,17 @@
         gap = 1,
         width = PT.Fixed(40),
     ),
-)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">Plain
+)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi"><span class="sgr1">Plain</span>
 
-█ With a bar
+<span class="sgr1">█</span> <span class="sgr1">With a bar</span>
 
-Underlined
-══════════
+<span class="sgr1">Underlined</span>
+<span class="sgr1">══════════</span>
 
-▌ Bar and underline
-───────────────────
+<span class="sgr1">▌</span> <span class="sgr1">Bar and underline</span>
+<span class="sgr1">───────────────────</span>
 
-━ In a rule ━━━━━━━━━━━━━━━━━━━━━━━━━━━━</code></pre><p>The bar is any text, and it is repeated on every line of a heading that is wrapped. The underline is as wide as the text. A heading in a rule takes the available width; if <code>rule</code> comes from a theme instead of the element, pass <code>width = PT.Fill()</code>.</p><p>The bar and the line use the face of the text unless they have their own:</p><pre><code class="language-julia hljs">pretty_terminal(
+<span class="sgr90">━</span> <span class="sgr1">In a rule</span> <span class="sgr90">━━━━━━━━━━━━━━━━━━━━━━━━━━━━</span></code></pre><p>The bar is any text, and it is repeated on every line of a heading that is wrapped. The underline is as wide as the text. A heading in a rule takes the available width; if <code>rule</code> comes from a theme instead of the element, pass <code>width = PT.Fill()</code>.</p><p>The bar and the line use the face of the text unless they have their own:</p><pre><code class="language-julia hljs">pretty_terminal(
     PT.Heading(
         &quot;Orbit propagator&quot;;
         bar       = &quot;█&quot;,
@@ -30,8 +30,8 @@ Underlined
             line = Face(; foreground = :bright_black),
         ),
     ),
-)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">█ Orbit propagator
-──────────────────</code></pre><h2 id="Bands"><a class="docs-heading-anchor" href="#Bands">Bands</a><a id="Bands-1"></a><a class="docs-heading-anchor-permalink" href="#Bands" title="Permalink"></a></h2><p>The face <code>background</code> of the style is applied beneath the whole heading, up to the width of the element. With <code>width = PT.Fill()</code>, the heading is a band that crosses the available space. The format field <code>inner_padding</code> is space that belongs to the heading; hence, it is covered by the background, unlike the padding of the layout. The <code>alignment</code> of the layout places the text inside the band:</p><pre><code class="language-julia hljs">band = PT.HeadingStyle(;
+)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi"><span class="sgr31">█</span> <span class="sgr34"><span class="sgr1">Orbit propagator</span></span>
+<span class="sgr90">──────────────────</span></code></pre><h2 id="Bands"><a class="docs-heading-anchor" href="#Bands">Bands</a><a id="Bands-1"></a><a class="docs-heading-anchor-permalink" href="#Bands" title="Permalink"></a></h2><p>The face <code>background</code> of the style is applied beneath the whole heading, up to the width of the element. With <code>width = PT.Fill()</code>, the heading is a band that crosses the available space. The format field <code>inner_padding</code> is space that belongs to the heading; hence, it is covered by the background, unlike the padding of the layout. The <code>alignment</code> of the layout places the text inside the band:</p><pre><code class="language-julia hljs">band = PT.HeadingStyle(;
     text       = Face(; weight = :bold),
     background = Face(; background = :blue),
 )
@@ -50,13 +50,13 @@ pretty_terminal(
         gap = 1,
         width = PT.Fixed(50),
     ),
-)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi">  One line
+)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi"><span class="sgr44">  <span class="sgr1">One line</span></span>                                        
 
+<span class="sgr44">                                                  </span>
+<span class="sgr44">  <span class="sgr1">Three lines</span></span>                                     
+<span class="sgr44">                                                  </span>
 
-  Three lines
+<span class="sgr44">                     <span class="sgr1">Centered</span></span>                     
 
-
-                     Centered
-
- As wide as the text</code></pre><p>Without Unicode, the underlines are drawn with <code>=</code> and <code>-</code>, and a bar that is not ASCII becomes <code>#</code> for a full block and <code>|</code> otherwise:</p><pre><code class="language-julia hljs">pretty_terminal(PT.Heading(&quot;Orbit propagator&quot;; bar = &quot;█&quot;, underline = :double); unicode = false)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi"># Orbit propagator
-==================</code></pre><h2 id="Defaults"><a class="docs-heading-anchor" href="#Defaults">Defaults</a><a id="Defaults-1"></a><a class="docs-heading-anchor-permalink" href="#Defaults" title="Permalink"></a></h2><p>The built-in defaults, used for every field that neither the element nor a theme sets:</p><pre><code class="language-julia-repl hljs" style="display:block;">julia&gt; PT.default_element_theme(PT.HeadingFormat)</code><code class="nohighlight hljs ansi" style="display:block;">HeadingFormat(; bar = &quot;&quot;, underline = :none, rule = :none, inner_padding = Insets())</code><br/><code class="language-julia-repl hljs" style="display:block;">julia&gt; PT.default_element_theme(PT.HeadingStyle)</code><code class="nohighlight hljs ansi" style="display:block;">HeadingStyle(; text = Face(<span class="sgr1">sample</span>))</code></pre><p>See <a href="../../../lib/library/#PrettyTerminals.Heading"><code>Heading</code></a> for the complete list of keywords.</p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../rule/">« Rule</a><a class="docs-footer-nextpage" href="../image/">Image »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Saturday 26 December 2026 13:50">Saturday 26 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+<span class="sgr44"> <span class="sgr1">As wide as the text</span></span> </code></pre><p>Without Unicode, the underlines are drawn with <code>=</code> and <code>-</code>, and a bar that is not ASCII becomes <code>#</code> for a full block and <code>|</code> otherwise:</p><pre><code class="language-julia hljs">pretty_terminal(PT.Heading(&quot;Orbit propagator&quot;; bar = &quot;█&quot;, underline = :double); unicode = false)</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi"><span class="sgr1">#</span> <span class="sgr1">Orbit propagator</span>
+<span class="sgr1">==================</span></code></pre><h2 id="Defaults"><a class="docs-heading-anchor" href="#Defaults">Defaults</a><a id="Defaults-1"></a><a class="docs-heading-anchor-permalink" href="#Defaults" title="Permalink"></a></h2><p>The built-in defaults, used for every field that neither the element nor a theme sets:</p><pre><code class="language-julia-repl hljs" style="display:block;">julia&gt; PT.default_element_theme(PT.HeadingFormat)</code><code class="nohighlight hljs ansi" style="display:block;">HeadingFormat(; bar = &quot;&quot;, underline = :none, rule = :none, inner_padding = Insets())</code><br/><code class="language-julia-repl hljs" style="display:block;">julia&gt; PT.default_element_theme(PT.HeadingStyle)</code><code class="nohighlight hljs ansi" style="display:block;">HeadingStyle(; text = Face(<span class="sgr1">sample</span>))</code></pre><p>See <a href="../../../lib/library/#PrettyTerminals.Heading"><code>Heading</code></a> for the complete list of keywords.</p></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../rule/">« Rule</a><a class="docs-footer-nextpage" href="../image/">Image »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Saturday 26 December 2026 14:08">Saturday 26 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
