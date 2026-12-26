@@ -157,15 +157,21 @@ function _fit(line::StyledLine, width::Int, alignment::Symbol)
     end
 
     Δ    = width - w
-    left = if alignment === :l
-        0
-    elseif alignment === :r
-        Δ
-    else
-        Δ ÷ 2
-    end
+    left = _alignment_offset(Δ, alignment)
 
     return _concat(_spaces(left), line, _spaces(Δ - left))
+end
+
+"""
+    _alignment_offset(space::Int, alignment::Symbol) -> Int
+
+Return how many of the `space` free cells go before a content with the given `alignment`:
+none for `:l` and `:t`, all for `:r` and `:b`, and half of them for `:c` and `:m`.
+"""
+function _alignment_offset(space::Int, alignment::Symbol)
+    alignment in (:l, :t) && return 0
+    alignment in (:r, :b) && return space
+    return space ÷ 2
 end
 
 """

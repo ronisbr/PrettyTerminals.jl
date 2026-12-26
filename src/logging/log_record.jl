@@ -561,10 +561,8 @@ function _log__render(el::LogRecord, ctx::RenderContext, width::Union{Nothing, I
         # Any other value is a block under its key.
         push!(lines, _concat(indent, branch, key))
 
-        for l in block.lines
-            text = _apply_face(_rstrip_unstyled(l), sty.value)
-            push!(lines, _concat(indent, below, "  ", text))
-        end
+        below = _concat(indent, below, "  ")
+        _append_block!(lines, block, below, below, sty.value)
     end
 
     return RenderedBlock(lines)

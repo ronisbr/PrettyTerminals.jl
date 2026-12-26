@@ -238,3 +238,37 @@ function _value_element(@nospecialize(value))
     which(element, Tuple{typeof(value)}) === _ELEMENT_FALLBACK || return element(value)
     return TextBlock(sprint(print, value; context = :compact => true))
 end
+
+"""
+    _measure_widest(elements::Vector{AbstractElement}, ctx::RenderContext, extra::Int = 0) -> Measurement
+
+Return the measurement of a column with the `elements`, which is as wide as the widest one
+plus `extra` cells.
+"""
+function _measure_widest(
+    elements::Vector{AbstractElement}, ctx::RenderContext, extra::Int = 0
+)
+    lo = 0
+    hi = 0
+
+    for el in elements
+        m  = measure(el, ctx)
+        lo = max(lo, m.minimum)
+        hi = max(hi, m.maximum)
+    end
+
+    return Measurement(lo + extra, hi + extra)
+end
+
+"""
+    _break_line(line::StyledLine, width::Int, overflow::Symbol, ctx::RenderContext) -> Vector{StyledLine}
+
+Break the `line` into lines with at most `width` cells, as set by `overflow`: `:wrap` keeps
+all the text, `:ellipsis` keeps the first line and marks the continuation, and `:crop` only
+keeps the first line.
+"""
+function _break_line(line::StyledLine, width::Int, overflow::Symbol, ctx::RenderContext)
+    overflow === :wrap && return _wrap(line, width)
+    mark = overflow === :ellipsis ? _ellipsis(ctx) : ""
+    return StyledLine[_crop(line, width; mark)]
+end

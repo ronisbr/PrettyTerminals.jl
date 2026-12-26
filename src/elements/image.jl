@@ -346,36 +346,14 @@ function render_content(
         block = _valign_block(block, inner_height, el.layout.vertical_alignment)
     end
 
-    chars = _BORDERS[ctx.unicode ? fmt.border : :ascii]
-    side  = _apply_face(string(chars.v), sty.border)
-    mark  = _ellipsis(ctx)
-    lines = StyledLine[]
-
-    push!(
-        lines,
-        _concat(
-            _apply_face(string(chars.tl), sty.border),
-            _titled_line(nothing, inner_width, chars.h, :c, sty.border, nothing, mark),
-            _apply_face(string(chars.tr), sty.border),
-        ),
+    return _border_block(
+        RenderedBlock[block],
+        ctx.unicode ? fmt.border : :ascii,
+        sty.border,
+        _EdgeText(nothing, :c, nothing),
+        _EdgeText(el.caption, :c, sty.caption),
+        _ellipsis(ctx),
     )
-
-    for l in block.lines
-        push!(lines, _concat(side, l, side))
-    end
-
-    push!(
-        lines,
-        _concat(
-            _apply_face(string(chars.bl), sty.border),
-            _titled_line(
-                el.caption, inner_width, chars.h, :c, sty.border, sty.caption, mark
-            ),
-            _apply_face(string(chars.br), sty.border),
-        ),
-    )
-
-    return RenderedBlock(lines, inner_width + 2)
 end
 
 ############################################################################################

@@ -95,13 +95,7 @@ function render_content(
     lines    = StyledLine[]
 
     for line in _split_lines(el.content)
-        if overflow === :wrap
-            append!(lines, _wrap(line, width))
-        elseif overflow === :ellipsis
-            push!(lines, _crop(line, width; mark = _ellipsis(ctx)))
-        else
-            push!(lines, _crop(line, width))
-        end
+        append!(lines, _break_line(line, width, overflow, ctx))
     end
 
     # Each line is aligned inside the block, which is as wide as the widest line.

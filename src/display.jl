@@ -79,15 +79,10 @@ struct _FigureBox <: AbstractElement
 end
 
 function measure_content(el::_FigureBox, ctx::RenderContext)
-    fmt, _  = _figure_box__theme(ctx)
-    extra   = (fmt.border === :none ? 0 : 2) + 2
-    picture = measure(el.content, ctx)
-    details = measure(el.details, ctx)
+    fmt, _ = _figure_box__theme(ctx)
+    extra  = (fmt.border === :none ? 0 : 2) + 2
 
-    return Measurement(
-        max(picture.minimum, details.minimum) + extra,
-        max(picture.maximum, details.maximum) + extra,
-    )
+    return _measure_widest(AbstractElement[el.content, el.details], ctx, extra)
 end
 
 function render_content(
@@ -105,43 +100,21 @@ function render_content(
     insets  = Insets(; left = 1, right = 1)
     picture = _inset_block(_align_block(picture, span, :c), insets)
     details = _inset_block(details, insets)
-    span    += 2
+    blocks  = RenderedBlock[picture, details]
 
     if !bordered
-        line = _apply_face((ctx.unicode ? "─" : "-")^span, sty.border)
-        return _vcat_blocks(RenderedBlock[picture, details], StyledLine[line])
+        line = _apply_face((ctx.unicode ? "─" : "-")^(span + 2), sty.border)
+        return _vcat_blocks(blocks, StyledLine[line])
     end
 
-    chars = _BORDERS[fmt.border]
-    joins = _BORDER_JUNCTIONS[fmt.border]
-    side  = _apply_face(string(chars.v), sty.border)
-    mark  = _ellipsis(ctx)
-    lines = StyledLine[]
-
-    push!(
-        lines,
-        _concat(
-            _apply_face(string(chars.tl), sty.border),
-            _titled_line(
-                el.title, span, chars.h, fmt.title_alignment, sty.border, sty.title, mark
-            ),
-            _apply_face(string(chars.tr), sty.border),
-        ),
+    return _border_block(
+        blocks,
+        fmt.border,
+        sty.border,
+        _EdgeText(_styled(el.title), fmt.title_alignment, sty.title),
+        _EdgeText(nothing, :l, nothing),
+        _ellipsis(ctx),
     )
-
-    for l in picture.lines
-        push!(lines, _concat(side, l, side))
-    end
-
-    push!(lines, _apply_face(string(joins.l, string(chars.h)^span, joins.r), sty.border))
-
-    for l in details.lines
-        push!(lines, _concat(side, l, side))
-    end
-
-    push!(lines, _apply_face(string(chars.bl, string(chars.h)^span, chars.br), sty.border))
-
-    return RenderedBlock(lines, span + 2)
 end
 
 """

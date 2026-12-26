@@ -123,14 +123,11 @@ function render_content(
             blocks[j] = _valign_block(block, row_height, :t)
         end
 
-        separator = StyledLine[_styled(_spaces(column_gap)) for _ in 1:row_height]
+        separator = _blank_lines(column_gap, row_height)
         push!(rows, _hcat_blocks(blocks, separator))
     end
 
-    row_width = first(rows).width
-    separator = StyledLine[_styled(_spaces(row_width)) for _ in 1:_row_gap(el.layout)]
-
-    return _vcat_blocks(rows, separator)
+    return _vcat_blocks(rows, _blank_lines(first(rows).width, _row_gap(el.layout)))
 end
 
 ############################################################################################
@@ -144,24 +141,12 @@ Return the measurement of each column of the grid `el`, which is the widest mini
 the widest maximum among its cells.
 """
 function _grid__column_measurements(el::Grid, ctx::RenderContext)
-    ms = Measurement[]
-
-    for j in axes(el.content, 2)
-        lo = 0
-        hi = 0
-
-        for c in view(el.content, :, j)
-            m  = measure(c, ctx)
-            lo = max(lo, m.minimum)
-            hi = max(hi, m.maximum)
-        end
-
-        # A column with a fixed size must be measured as such.
-        size = el.columns[j]
-        push!(
-            ms, size isa Fixed ? Measurement(size.value, size.value) : Measurement(lo, hi)
-        )
-    end
-
-    return ms
+    return Measurement[
+        if size isa Fixed
+            # A column with a fixed size must be measured as such.
+            Measurement(size.value, size.value)
+        else
+            _measure_widest(el.content[:, j], ctx)
+        end for (j, size) in enumerate(el.columns)
+    ]
 end

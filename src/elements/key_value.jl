@@ -125,16 +125,9 @@ end
 function measure_content(el::KeyValue, ctx::RenderContext)
     fmt    = themed_format(el, ctx)
     offset = _key_value__label_width(el, fmt) + 1
-    lo     = 0
-    hi     = 0
+    values = AbstractElement[last(p) for p in el.content]
 
-    for (_, v) in el.content
-        m  = measure(v, ctx)
-        lo = max(lo, m.minimum)
-        hi = max(hi, m.maximum)
-    end
-
-    return Measurement(lo + offset, hi + offset)
+    return _measure_widest(values, ctx, offset)
 end
 
 function render_content(
@@ -145,6 +138,7 @@ function render_content(
     label_width = _key_value__label_width(el, fmt)
     key_width   = label_width - textwidth(fmt.separator)
     separator   = _apply_face(fmt.separator, sty.separator)
+    below       = _styled(_spaces(label_width + 1))
     lines       = StyledLine[]
 
     for (k, v) in el.content
@@ -153,17 +147,13 @@ function render_content(
         # With left alignment the separator follows the key and the padding comes after;
         # with right alignment the padding comes first.
         label = if fmt.key_alignment === :r
-            _concat(_spaces(key_width - textwidth(k)), key, separator)
+            _concat(_spaces(key_width - textwidth(k)), key, separator, " ")
         else
-            _concat(key, separator, _spaces(key_width - textwidth(k)))
+            _concat(key, separator, _spaces(key_width - textwidth(k) + 1))
         end
 
         block = render(v, ctx, max(width - label_width - 1, 1))
-
-        for (i, l) in enumerate(block.lines)
-            prefix = i == 1 ? label : _styled(_spaces(label_width))
-            push!(lines, _concat(prefix, " ", _apply_face(_rstrip_unstyled(l), sty.value)))
-        end
+        _append_block!(lines, block, label, below, sty.value)
     end
 
     return RenderedBlock(lines)

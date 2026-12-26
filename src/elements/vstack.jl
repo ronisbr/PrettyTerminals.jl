@@ -131,16 +131,7 @@ function VStack(
 end
 
 function measure_content(el::VStack, ctx::RenderContext)
-    lo = 0
-    hi = 0
-
-    for c in el.content
-        m  = measure(c, ctx)
-        lo = max(lo, m.minimum)
-        hi = max(hi, m.maximum)
-    end
-
-    return Measurement(lo, hi)
+    return _measure_widest(el.content, ctx)
 end
 
 function render_content(
@@ -186,7 +177,7 @@ function render_content(
         blocks[i] = _align_block(blocks[i], block_width, fmt.cross_alignment)
     end
 
-    separator = StyledLine[_styled(_spaces(block_width)) for _ in 1:sep]
+    separator = _blank_lines(block_width, sep)
 
     if sep > 0 && fmt.divider !== :none
         line = string(_BORDERS[fmt.divider].h)^block_width

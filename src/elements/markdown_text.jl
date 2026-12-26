@@ -327,18 +327,16 @@ struct _MarkdownQuote <: AbstractElement
 end
 
 function measure_content(el::_MarkdownQuote, ctx::RenderContext)
-    m     = measure(el.content, ctx)
-    extra = textwidth(el.bar) + 1
-    return Measurement(m.minimum + extra, m.maximum + extra)
+    return _measure_widest(AbstractElement[el.content], ctx, textwidth(el.bar) + 1)
 end
 
 function render_content(
     el::_MarkdownQuote, ctx::RenderContext, width::Int, height::Union{Nothing, Int}
 )
     block = render(el.content, ctx, max(width - textwidth(el.bar) - 1, 1))
-    lines = StyledLine[
-        _concat(el.bar, " ", _apply_face(_rstrip_unstyled(l), el.face)) for l in block.lines
-    ]
+    bar   = _concat(el.bar, " ")
+    lines = StyledLine[]
+    _append_block!(lines, block, bar, bar, el.face)
 
     return RenderedBlock(lines)
 end

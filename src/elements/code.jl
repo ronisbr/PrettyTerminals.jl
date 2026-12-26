@@ -150,15 +150,7 @@ function render_content(
     lines      = StyledLine[]
 
     for (i, line) in enumerate(source)
-        pieces = if overflow === :wrap
-            _wrap(line, text_width)
-        elseif overflow === :ellipsis
-            StyledLine[_crop(line, text_width; mark = _ellipsis(ctx))]
-        else
-            StyledLine[_crop(line, text_width)]
-        end
-
-        for (k, piece) in enumerate(pieces)
+        for (k, piece) in enumerate(_break_line(line, text_width, overflow, ctx))
             if gutter == 0
                 push!(lines, piece)
                 continue

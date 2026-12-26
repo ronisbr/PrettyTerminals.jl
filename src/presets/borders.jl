@@ -63,13 +63,7 @@ function _titled_line(
 
     text      = _crop(first(_split_lines(title)), budget; mark)
     remaining = width - textwidth(text) - 2
-    left      = if alignment === :l
-        1
-    elseif alignment === :r
-        remaining - 1
-    else
-        remaining ÷ 2
-    end
+    left      = 1 + _alignment_offset(remaining - 2, alignment)
 
     return _concat(
         _apply_face(string(fill)^left, line_face),
@@ -78,4 +72,63 @@ function _titled_line(
         " ",
         _apply_face(string(fill)^(remaining - left), line_face),
     )
+end
+
+"""
+    struct _EdgeText
+
+Text embedded in the top or in the bottom of a border.
+
+# Fields
+
+- `text::Union{Nothing, StyledLine}`: Text, or `nothing` for a plain line.
+- `alignment::Symbol`: Position of the text: `:l`, `:c`, or `:r`.
+- `face::Union{Nothing, Face}`: Face of the text.
+"""
+struct _EdgeText
+    text::Union{Nothing, StyledLine}
+    alignment::Symbol
+    face::Union{Nothing, Face}
+end
+
+"""
+    _border_block(blocks::Vector{RenderedBlock}, border::Symbol, face::Union{Nothing, Face}, top::_EdgeText, bottom::_EdgeText, mark::String) -> RenderedBlock
+
+Draw a `border` with the given `face` around `blocks`, which must have the same width. They
+are stacked, with a line joined to the border between each pair of neighbors. The texts in
+the `top` and in the `bottom` are cropped with the continuation `mark` if necessary.
+"""
+function _border_block(
+    blocks::Vector{RenderedBlock},
+    border::Symbol,
+    face::Union{Nothing, Face},
+    top::_EdgeText,
+    bottom::_EdgeText,
+    mark::String,
+)
+    chars = _BORDERS[border]
+    joins = _BORDER_JUNCTIONS[border]
+    width = first(blocks).width
+    side  = _apply_face(string(chars.v), face)
+    lines = StyledLine[]
+
+    edge(left::Char, t::_EdgeText, right::Char) = _concat(
+        _apply_face(string(left), face),
+        _titled_line(t.text, width, chars.h, t.alignment, face, t.face, mark),
+        _apply_face(string(right), face),
+    )
+
+    push!(lines, edge(chars.tl, top, chars.tr))
+
+    for (i, block) in enumerate(blocks)
+        i > 1 && push!(lines, edge(joins.l, _EdgeText(nothing, :l, nothing), joins.r))
+
+        for l in block.lines
+            push!(lines, _concat(side, l, side))
+        end
+    end
+
+    push!(lines, edge(chars.bl, bottom, chars.br))
+
+    return RenderedBlock(lines, width + 2, Val(:trusted))
 end

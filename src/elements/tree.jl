@@ -254,11 +254,7 @@ function _tree__render!(
     sty::TreeStyle,
 )
     block = render(node.label, ctx, max(width - textwidth(first_prefix), 1))
-
-    for (i, l) in enumerate(block.lines)
-        prefix = i == 1 ? first_prefix : rest_prefix
-        push!(lines, _concat(prefix, _apply_face(_rstrip_unstyled(l), sty.label)))
-    end
+    _append_block!(lines, block, first_prefix, rest_prefix, sty.label)
 
     guides = _TREE_GUIDES[fmt.guides]
     indent = fmt.indent::Int

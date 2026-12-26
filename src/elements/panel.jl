@@ -242,46 +242,16 @@ function render_content(
 
     bordered || return _background_block(block, sty.background)
 
-    # Draw the border around the content.
-    chars = _BORDERS[fmt.border]
-    span  = block.width
-    mark  = _ellipsis(ctx)
-    side  = _apply_face(string(chars.v), sty.border)
-    lines = StyledLine[]
-
-    push!(
-        lines,
-        _concat(
-            _apply_face(string(chars.tl), sty.border),
-            _titled_line(
-                el.title, span, chars.h, fmt.title_alignment, sty.border, sty.title, mark
-            ),
-            _apply_face(string(chars.tr), sty.border),
-        ),
+    block = _border_block(
+        RenderedBlock[block],
+        fmt.border,
+        sty.border,
+        _EdgeText(el.title, fmt.title_alignment, sty.title),
+        _EdgeText(el.subtitle, fmt.subtitle_alignment, sty.subtitle),
+        _ellipsis(ctx),
     )
 
-    for l in block.lines
-        push!(lines, _concat(side, l, side))
-    end
-
-    push!(
-        lines,
-        _concat(
-            _apply_face(string(chars.bl), sty.border),
-            _titled_line(
-                el.subtitle,
-                span,
-                chars.h,
-                fmt.subtitle_alignment,
-                sty.border,
-                sty.subtitle,
-                mark,
-            ),
-            _apply_face(string(chars.br), sty.border),
-        ),
-    )
-
-    return _background_block(RenderedBlock(lines, span + 2), sty.background)
+    return _background_block(block, sty.background)
 end
 
 ############################################################################################

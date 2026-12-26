@@ -175,6 +175,7 @@ function render_content(
     markers      = _list__markers(el, fmt, ctx)
     marker_width = maximum(textwidth, markers; init = 0)
     offset       = marker_width + 1
+    below        = _styled(_spaces(offset))
     lines        = StyledLine[]
     k            = 0
 
@@ -185,23 +186,15 @@ function render_content(
             indent = max(fmt.indent, offset)
             nested = _list__nested(item, fmt, markers, k, el._prefix)
             block  = render(nested, ctx, max(width - indent, 1))
-            pad    = _spaces(indent)
-
-            for l in block.lines
-                push!(lines, _concat(pad, _rstrip_unstyled(l)))
-            end
-
+            pad    = _styled(_spaces(indent))
+            _append_block!(lines, block, pad, pad, nothing)
             continue
         end
 
         k      += 1
         marker = _apply_face(lpad(markers[k], marker_width), sty.marker)
         block  = render(item, ctx, max(width - offset, 1))
-
-        for (i, l) in enumerate(block.lines)
-            prefix = i == 1 ? _concat(marker, " ") : _styled(_spaces(offset))
-            push!(lines, _concat(prefix, _apply_face(_rstrip_unstyled(l), sty.item)))
-        end
+        _append_block!(lines, block, _concat(marker, " "), below, sty.item)
     end
 
     return RenderedBlock(lines)

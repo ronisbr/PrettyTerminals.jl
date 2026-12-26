@@ -12,14 +12,22 @@ Return the number of lines of `block`.
 _block_height(block::RenderedBlock) = length(block.lines)
 
 """
+    _blank_lines(width::Int, n::Int) -> Vector{StyledLine}
+
+Create `n` lines of spaces with the given `width`.
+"""
+function _blank_lines(width::Int, n::Int)
+    n <= 0 && return StyledLine[]
+    return fill(_styled(_spaces(width)), n)
+end
+
+"""
     _blank_block(width::Int, height::Int) -> RenderedBlock
 
 Create a block of spaces with the given `width` and `height`.
 """
 function _blank_block(width::Int, height::Int)
-    width = max(width, 0)
-    blank = _styled(_spaces(width))
-    return RenderedBlock(StyledLine[blank for _ in 1:max(height, 0)], width, Val(:trusted))
+    return RenderedBlock(_blank_lines(width, height), max(width, 0), Val(:trusted))
 end
 
 """
@@ -53,21 +61,13 @@ function _valign_block(block::RenderedBlock, height::Int, alignment::Symbol)
     end
 
     Δ     = height - h
-    above = if alignment === :t
-        0
-    elseif alignment === :b
-        Δ
-    else
-        Δ ÷ 2
-    end
-    blank = _styled(_spaces(block.width))
-    lines = StyledLine[]
+    above = _alignment_offset(Δ, alignment)
+    below = Δ - above
+    width = block.width
 
-    append!(lines, (blank for _ in 1:above))
-    append!(lines, block.lines)
-    append!(lines, (blank for _ in 1:(Δ - above)))
+    lines = vcat(_blank_lines(width, above), block.lines, _blank_lines(width, below))
 
-    return RenderedBlock(lines, block.width, Val(:trusted))
+    return RenderedBlock(lines, width, Val(:trusted))
 end
 
 """
@@ -78,7 +78,8 @@ returned unchanged.
 """
 function _background_block(block::RenderedBlock, face::Union{Nothing, Face})
     isnothing(face) && return block
-    return RenderedBlock(StyledLine[_apply_face(l, face) for l in block.lines], block.width)
+    lines = StyledLine[_apply_face(l, face) for l in block.lines]
+    return RenderedBlock(lines, block.width, Val(:trusted))
 end
 
 """
@@ -90,18 +91,15 @@ function _inset_block(block::RenderedBlock, insets::Insets)
     insets == Insets() && return block
 
     width = block.width + insets.left + insets.right
-    left  = _spaces(insets.left)
-    right = _spaces(insets.right)
-    blank = _styled(_spaces(width))
-    lines = StyledLine[]
+    lines = block.lines
 
-    append!(lines, (blank for _ in 1:insets.top))
-
-    for l in block.lines
-        push!(lines, isempty(left) && isempty(right) ? l : _concat(left, l, right))
+    if width > block.width
+        left  = _spaces(insets.left)
+        right = _spaces(insets.right)
+        lines = StyledLine[_concat(left, l, right) for l in lines]
     end
 
-    append!(lines, (blank for _ in 1:insets.bottom))
+    lines = vcat(_blank_lines(width, insets.top), lines, _blank_lines(width, insets.bottom))
 
     return RenderedBlock(lines, width, Val(:trusted))
 end
@@ -151,4 +149,26 @@ function _vcat_blocks(blocks::Vector{RenderedBlock}, separator::Vector{StyledLin
     end
 
     return RenderedBlock(lines, first(blocks).width, Val(:trusted))
+end
+
+"""
+    _append_block!(lines::Vector{StyledLine}, block::RenderedBlock, first_prefix::StyledLine, prefix::StyledLine, face::Union{Nothing, Face}) -> Nothing
+
+Append to `lines` the lines of `block` without their trailing spaces and with the `face`
+beneath them. The first one follows `first_prefix`, e.g. the marker of a list, and the
+others follow `prefix`.
+"""
+function _append_block!(
+    lines::Vector{StyledLine},
+    block::RenderedBlock,
+    first_prefix::StyledLine,
+    prefix::StyledLine,
+    face::Union{Nothing, Face},
+)
+    for (i, l) in enumerate(block.lines)
+        text = _apply_face(_rstrip_unstyled(l), face)
+        push!(lines, _concat(i == 1 ? first_prefix : prefix, text))
+    end
+
+    return nothing
 end
