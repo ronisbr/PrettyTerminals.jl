@@ -19,7 +19,7 @@
 - Rewrite the reference outputs in `test/references/` with `PRETTY_TERMINALS_UPDATE_REFERENCES=true julia --project=. -e 'using Pkg; Pkg.test()'`. Do this only when an output change is intended, and review the changed files before keeping them.
 - Bootstrap docs from the repository root with `julia --project=docs -e 'using Pkg; Pkg.develop(PackageSpec(path=pwd())); Pkg.instantiate()'`, then build locally with `julia --project=docs docs/make.jl local`. The `local` argument is required until the repository has a remote, because the normal build links to the source.
 - Format with `julia -e 'using JuliaFormatter; format(".")'`. Install JuliaFormatter in the active/default tool environment first; it is not a package dependency, so do not run this command with `--project=.`.
-- Expect CI to run the build action before tests. The workflow covers the latest stable Julia on Ubuntu, macOS, and Windows, and has a separate job that builds and deploys the documentation.
+- Expect CI to run the build action before tests. The workflows follow the design of PrettyTables.jl: `ci.yml` runs the tests with the latest stable Julia only (no older version and no nightly) on Ubuntu, macOS, and Windows and uploads the coverage, `docs.yml` builds and deploys the documentation, and `CompatHelper.yml` and `TagBot.yml` maintain the compat bounds and the tags.
 
 ## Code Style
 
@@ -44,7 +44,7 @@
 
 ## Not Configured
 
-- Do not invent a linter or formatting gate. The GitHub Actions workflow has no formatting job, even though JuliaFormatter settings are present locally.
+- Do not invent a linter or formatting gate. The GitHub Actions workflows have no formatting job, even though JuliaFormatter settings are present locally.
 - Do not expect pre-commit hooks; no pre-commit configuration is committed.
 - Do not run `Pkg.build()` as a repository task; there is no `deps/build.jl`.
 - Do not commit `Manifest.toml`; it is ignored by `.gitignore`.
