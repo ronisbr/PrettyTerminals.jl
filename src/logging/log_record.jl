@@ -528,7 +528,8 @@ function _log__render(el::LogRecord, ctx::RenderContext, width::Union{Nothing, I
             continue
         end
 
-        # Any other value is a block under its key.
+        # Any other value is a block under its key, where a text has more space than beside it.
+        is_text && !isnothing(width) && (block = render(value, ctx, max(body - 4, 1)))
         push!(lines, _concat(indent, branch, key))
 
         below = _concat(indent, below, "  ")

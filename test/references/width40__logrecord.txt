@@ -5,15 +5,13 @@
                quick brown fox jumps
                over the lazy dog.
                ├ key:
-               │   The quick brown
+               │   The quick brown fox
+               │   jumps over the lazy
+               │   dog. The quick brown
                │   fox jumps over the
-               │   lazy dog. The
-               │   quick brown fox
-               │   jumps over the
-               │   lazy dog. The
-               │   quick brown fox
-               │   jumps over the
-               │   lazy dog.
+               │   lazy dog. The quick
+               │   brown fox jumps over
+               │   the lazy dog.
                └ el:
                    ╭───╮
                    │ x │
