@@ -78,16 +78,9 @@ function pretty_terminal(
 
     # While a live region is active, the output is rendered for the stream of the region
     # and written permanently above it.
-    ctx = RenderContext(
-        region._io;
-        display_size = something(display_size, Some(region._display_size)),
-        color = something(color, Some(region._color)),
-        unicode = something(unicode, Some(region._unicode)),
-        theme = something(theme, _SCOPED_THEME[], Some(region._theme)),
-        graphics = graphics in (nothing, :kitty, :iterm2) ? :blocks : graphics,
-    )
-
-    buf = IOBuffer()
+    theme = something(theme, _SCOPED_THEME[], Some(nothing))
+    ctx   = _live__context(region; display_size, color, unicode, theme, graphics)
+    buf   = IOBuffer()
     _print_element(buf, element(el), ctx; trailing_newline = true)
     _live__print_above(region, take!(buf))
 

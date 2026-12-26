@@ -280,35 +280,28 @@ function _math__image(el::Math, ctx::RenderContext, fmt::MathFormat, sty::MathSt
 end
 
 """
+    _math__cache_directory() -> String
+
+Return the directory with the images of the expressions, which is created if necessary.
+"""
+function _math__cache_directory()
+    return @something _MATH_CACHE_DIRECTORY[] Scratch.@get_scratch!("math")
+end
+
+"""
     _math__cache_path(job::_MathJob) -> String
 
 Return the path of the image of the `job`, which is a LaTeX expression, its color, and the
-size of its font. The
-name of the file is a checksum of the expression, of the color, of the size of the image,
-and of the engine.
+size of its font. The name of the file is a checksum of the expression, of the color, of the
+size of the image, and of the engine.
 """
 function _math__cache_path(job::_MathJob)
-    directory = something(_MATH_CACHE_DIRECTORY[], Some(nothing))
-    isnothing(directory) && (directory = Scratch.@get_scratch!("math"))
-
     engine = _MATH_ENGINE[]
     id     = isnothing(engine) ? "" : engine.id::String
+    color  = string(job[2]; base = 16)
+    key    = "$id\n$(job[3]) $_MATH_CELL_WIDTH $_MATH_CELL_HEIGHT\n$color\n$(job[1])"
 
-    key = string(
-        id,
-        '\n',
-        job[3],
-        ' ',
-        _MATH_CELL_WIDTH,
-        ' ',
-        _MATH_CELL_HEIGHT,
-        '\n',
-        string(job[2]; base = 16),
-        '\n',
-        job[1],
-    )
-
-    return joinpath(directory, bytes2hex(SHA.sha256(key)) * ".png")
+    return joinpath(_math__cache_directory(), bytes2hex(SHA.sha256(key)) * ".png")
 end
 
 """
@@ -378,10 +371,7 @@ Remove every image of the mathematical expressions that were typeset, see [`Math
 The expressions are typeset again when they are shown.
 """
 function clear_math_cache!()
-    directory = something(_MATH_CACHE_DIRECTORY[], Some(nothing))
-    isnothing(directory) && (directory = Scratch.@get_scratch!("math"))
-
-    for file in readdir(directory; join = true)
+    for file in readdir(_math__cache_directory(); join = true)
         endswith(file, ".png") && rm(file; force = true)
     end
 

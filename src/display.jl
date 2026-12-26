@@ -189,9 +189,7 @@ function display_figures!(
     Image(UInt8[]; options...)
 
     # A display installed before is replaced.
-    for display in filter(d -> d isa _FigureDisplay, Base.Multimedia.displays)
-        popdisplay(display)
-    end
+    foreach(popdisplay, filter(d -> d isa _FigureDisplay, Base.Multimedia.displays))
 
     target = pane isa AbstractString ? Pane(pane) : pane
 
@@ -254,9 +252,7 @@ function display_docs!(
     target = _docs__pane(pane)
 
     # A display installed before is replaced.
-    for display in filter(d -> d isa _DocsDisplay, Base.Multimedia.displays)
-        popdisplay(display)
-    end
+    foreach(popdisplay, filter(d -> d isa _DocsDisplay, Base.Multimedia.displays))
 
     enable && pushdisplay(_DocsDisplay(target, theme))
 

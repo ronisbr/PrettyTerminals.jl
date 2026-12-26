@@ -171,6 +171,7 @@ function start_live(
     return _live__start(
         io,
         view;
+        automatic = false,
         transient,
         min_interval,
         auto_refresh,
@@ -181,7 +182,6 @@ function start_live(
         color,
         unicode,
         theme,
-        automatic = false,
     )
 end
 
@@ -389,24 +389,24 @@ end
 """
     _live__start(io::IO, view; automatic::Bool, kwargs...) -> LiveRegion
 
-Create, register, and draw a live region on `io` that shows `view`. The other keywords are
-those of [`start_live`](@ref); `automatic` tells whether the region is owned by the package
-to show progress states.
+Create, register, and draw a live region on `io` that shows `view`. The keyword `automatic`
+tells whether the region is owned by the package to show progress states. The other keywords
+are those of [`start_live`](@ref), with the same defaults.
 """
 function _live__start(
     @nospecialize(io::IO),
     @nospecialize(view);
-    transient::Bool,
-    min_interval::Real,
-    auto_refresh::Bool,
-    refresh_rate::Real,
-    capture_output::Bool,
-    interactive::Union{Nothing, Bool},
-    display_size::Union{Nothing, Tuple{Integer, Integer}},
-    color::Union{Nothing, Bool, Symbol},
-    unicode::Union{Nothing, Bool},
-    theme::Union{Nothing, Theme},
     automatic::Bool,
+    transient::Bool = false,
+    min_interval::Real = 0.1,
+    auto_refresh::Bool = false,
+    refresh_rate::Real = 10,
+    capture_output::Bool = false,
+    interactive::Union{Nothing, Bool} = nothing,
+    display_size::Union{Nothing, Tuple{Integer, Integer}} = nothing,
+    color::Union{Nothing, Bool, Symbol} = nothing,
+    unicode::Union{Nothing, Bool} = nothing,
+    theme::Union{Nothing, Theme} = nothing,
 )
     min_interval < 0 && throw(ArgumentError("`min_interval` must not be negative."))
     refresh_rate <= 0 && throw(ArgumentError("`refresh_rate` must be greater than 0."))
@@ -528,22 +528,39 @@ function _live__unregister!(region::LiveRegion)
 end
 
 """
+    _live__context(region::LiveRegion; kwargs...) -> RenderContext
+
+Create the context of an output for the stream of the `region`. The keywords, which are those
+of [`pretty_terminal`](@ref), override the options of the region if they are not `nothing`.
+The images are always drawn with characters, because the lines of a region are redrawn.
+"""
+function _live__context(
+    region::LiveRegion;
+    display_size::Union{Nothing, Tuple{Integer, Integer}} = nothing,
+    color::Union{Nothing, Bool, Symbol} = nothing,
+    unicode::Union{Nothing, Bool} = nothing,
+    theme::Union{Nothing, Theme} = nothing,
+    graphics::Union{Nothing, Symbol} = nothing,
+)
+    return RenderContext(
+        region._io;
+        display_size = something(display_size, Some(region._display_size)),
+        color = something(color, Some(region._color)),
+        unicode = something(unicode, Some(region._unicode)),
+        interactive = region._interactive,
+        theme = something(theme, Some(region._theme)),
+        graphics = graphics in (nothing, :kitty, :iterm2) ? :blocks : graphics,
+    )
+end
+
+"""
     _live__frame(region::LiveRegion) -> Vector{StyledLine}, RenderContext
 
 Render the current frame of the `region`. The display size is read again, and a frame
 taller than the terminal is cut with a marker in its last line.
 """
 function _live__frame(region::LiveRegion)
-    ctx = RenderContext(
-        region._io;
-        display_size = region._display_size,
-        color = region._color,
-        unicode = region._unicode,
-        interactive = region._interactive,
-        theme = region._theme,
-        graphics = :blocks,
-    )
-
+    ctx  = _live__context(region)
     view = region._view
     el   = view isa Function ? view() : view
     isnothing(el) && return StyledLine[], ctx

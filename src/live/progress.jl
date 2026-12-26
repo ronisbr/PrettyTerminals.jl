@@ -750,21 +750,7 @@ function _progress__attach!(bar::ProgressBar, animated::Bool)
         current = _live__active_region(bar.io)
 
         if isnothing(current)
-            current = _live__start(
-                bar.io,
-                nothing;
-                transient = true,
-                min_interval = 0.1,
-                auto_refresh = false,
-                refresh_rate = 10,
-                capture_output = false,
-                interactive = nothing,
-                display_size = nothing,
-                color = nothing,
-                unicode = nothing,
-                theme = nothing,
-                automatic = true,
-            )
+            current = _live__start(bar.io, nothing; automatic = true, transient = true)
 
             # The view stacks a snapshot of every state attached to the region.
             states = current._states
@@ -802,18 +788,10 @@ function _progress__detach!(bar::ProgressBar, region::LiveRegion)
 
     if !bar.transient
         # The final line is rendered for the stream of the region and stays on screen.
+        # It is stacked as in the view of the region; hence, it keeps the natural width that
+        # it had while the bar was running instead of filling the terminal.
         buf = IOBuffer()
-        ctx = RenderContext(
-            region._io;
-            display_size = region._display_size,
-            color = region._color,
-            unicode = region._unicode,
-            theme = region._theme,
-        )
-
-        # The line is stacked as in the view of the region; hence, it keeps the natural
-        # width that it had while the bar was running instead of filling the terminal.
-        _print_element(buf, VStack(bar), ctx; trailing_newline = true)
+        _print_element(buf, VStack(bar), _live__context(region); trailing_newline = true)
         _live__print_above(region, take!(buf))
     end
 
