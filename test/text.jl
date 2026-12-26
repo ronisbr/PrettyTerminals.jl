@@ -28,7 +28,7 @@
 
             @test PT._concat(parts...) isa PT.StyledLine
             @test same(PT._concat(parts...), expected)
-            @test same(PT._concat(Any[parts...]), expected)
+            @test same(PT._concat_all(Any[parts...]), expected)
         end
 
         indices = collect(eachindex(line))

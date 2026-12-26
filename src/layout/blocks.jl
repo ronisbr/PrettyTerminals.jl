@@ -126,7 +126,7 @@ function _hcat_blocks(blocks::Vector{RenderedBlock}, separator::Vector{StyledLin
             push!(parts, b.lines[i])
         end
 
-        push!(lines, _concat(parts))
+        push!(lines, _concat_all(parts))
     end
 
     return RenderedBlock(lines, width, Val(:trusted))

@@ -473,7 +473,7 @@ function _log__prefix(el::LogRecord, fmt::LogFormat, sty::LogStyle)
         push!(parts, _apply_face(source, sty.source), " ")
     end
 
-    return _concat(parts)
+    return _concat_all(parts)
 end
 
 """
@@ -508,7 +508,7 @@ function _log__render(el::LogRecord, ctx::RenderContext, width::Union{Nothing, I
             push!(parts, " ", _apply_face("@ " * el.source, sty.source))
         end
 
-        message = _concat(parts)
+        message = _concat_all(parts)
     end
 
     for line in _split_lines(message), piece in _wrap(line, body)

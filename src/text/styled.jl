@@ -68,17 +68,23 @@ function _slice(line::StyledLine, first::Int, last::Int)
     return AnnotatedString(str[first:last], annots)
 end
 
+# NOTE: `@nospecialize` compiles `_concat` once, and not for each combination of types. It
+# must have a single method, because with a second one two parts are joined at half the speed.
+
 """
     _concat(parts::_LinePart...) -> StyledLine
-    _concat(parts::Vector{Any}) -> StyledLine
 
-Concatenate the strings `parts` keeping their annotations. Parts that are already in a
-vector must be passed as such, because splatting them is much slower.
+Concatenate the strings `parts` keeping their annotations. Use `_concat_all` for parts that
+are already in a vector, because splatting them is much slower.
 """
-_concat(parts::Vector{Any}) = _concat__join(parts)
-
-# NOTE: `@nospecialize` compiles this method once, and not for each combination of types.
 _concat(@nospecialize(parts::Vararg{_LinePart})) = _concat__join(parts)
+
+"""
+    _concat_all(parts::Vector{Any}) -> StyledLine
+
+Concatenate the strings in the vector `parts` keeping their annotations.
+"""
+_concat_all(parts::Vector{Any}) = _concat__join(parts)
 
 """
     _concat__join(parts::Union{Tuple, Vector{Any}}) -> StyledLine
@@ -92,7 +98,6 @@ Concatenate the strings in the collection `parts` keeping their annotations.
     num_bytes  = 0
     num_annots = 0
 
-    # NOTE: Iterating over a tuple with parts of the same type is much slower.
     for i in 1:length(parts)
         p = parts[i]::_LinePart
         num_bytes += ncodeunits(p)
