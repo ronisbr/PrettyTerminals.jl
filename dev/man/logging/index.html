@@ -4,21 +4,21 @@
     @warn &quot;Eclipse entry&quot; duration = &quot;35 min&quot;
     @error &quot;Wheel saturation&quot; wheel = 3 speed = &quot;6000 rpm&quot;
     @debug &quot;Jacobian updated&quot;
-end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi"><span class="sgr90">14:08:03.893</span> <span class="sgr36"><span class="sgr1">Info</span></span>    Propagation started
+end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi"><span class="sgr90">14:33:31.650</span> <span class="sgr36"><span class="sgr1">Info</span></span>    Propagation started
                      <span class="sgr90">├ orbit:</span> sso
                      <span class="sgr90">└ step:</span> 0.5
-<span class="sgr90">14:08:03.942</span> <span class="sgr33"><span class="sgr1">Warning</span></span> Eclipse entry
+<span class="sgr90">14:33:31.700</span> <span class="sgr33"><span class="sgr1">Warning</span></span> Eclipse entry
                      <span class="sgr90">└ duration:</span> 35 min
-<span class="sgr90">14:08:04.002</span> <span class="sgr31"><span class="sgr1">Error</span></span>   Wheel saturation
+<span class="sgr90">14:33:31.761</span> <span class="sgr31"><span class="sgr1">Error</span></span>   Wheel saturation
                      <span class="sgr90">├ wheel:</span> 3
                      <span class="sgr90">└ speed:</span> 6000 rpm
-<span class="sgr90">14:08:04.043</span> <span class="sgr34"><span class="sgr1">Debug</span></span>   Jacobian updated</code></pre><p>The logger prints to <code>stdout</code> by default, the same stream as the live regions, so that records appear above an active region and stay in the scrollback.</p><p>The standard conventions are honored: <code>maxlog</code> limits how many times a record is shown, and <code>exception</code> is shown as an error block:</p><pre><code class="language-julia hljs">with_logger(PT.PrettyLogger(stdout)) do
+<span class="sgr90">14:33:31.802</span> <span class="sgr34"><span class="sgr1">Debug</span></span>   Jacobian updated</code></pre><p>The logger prints to <code>stdout</code> by default, the same stream as the live regions, so that records appear above an active region and stay in the scrollback.</p><p>The standard conventions are honored: <code>maxlog</code> limits how many times a record is shown, and <code>exception</code> is shown as an error block:</p><pre><code class="language-julia hljs">with_logger(PT.PrettyLogger(stdout)) do
     try
         sqrt(-1)
     catch e
         @error &quot;Step failed&quot; step = 12 exception = e
     end
-end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi"><span class="sgr90">14:08:04.176</span> <span class="sgr31"><span class="sgr1">Error</span></span>   Step failed
+end</code></pre><pre class="documenter-example-output"><code class="nohighlight hljs ansi"><span class="sgr90">14:33:31.937</span> <span class="sgr31"><span class="sgr1">Error</span></span>   Step failed
                      <span class="sgr90">├ step:</span> 12
                      <span class="sgr90">└ exception:</span>
                      <span class="sgr90">  </span>  DomainError with -1.0:
@@ -138,4 +138,4 @@ with_logger(PT.PrettyLogger(; time_source = () -&gt; sim.t)) do
             PT.next!(bar)
         end
     end
-end</code></pre></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../progress/">« Progress</a><a class="docs-footer-nextpage" href="../figures/">Figures »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Saturday 26 December 2026 14:08">Saturday 26 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
+end</code></pre></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../progress/">« Progress</a><a class="docs-footer-nextpage" href="../figures/">Figures »</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Saturday 26 December 2026 14:33">Saturday 26 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
