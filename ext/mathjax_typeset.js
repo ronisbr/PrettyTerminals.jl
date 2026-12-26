@@ -17,6 +17,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const {pathToFileURL} = require('url');
 
 const [mathjaxDir, fontDir, jobsFile, outputDir] = process.argv.slice(2, 6);
 const [fontSize, cellWidth, cellHeight] = process.argv.slice(6, 9).map(Number);
@@ -25,6 +26,14 @@ const jobs = fs
   .readFileSync(jobsFile, 'utf8')
   .split('\n')
   .filter((line) => line.length > 0);
+
+// MathJax imports its files by their paths. On Windows, Node only imports an absolute path
+// if it is converted to a URL. This must be set before MathJax is loaded.
+global.MathJax = {
+  loader: {
+    require: (file) => import(path.isAbsolute(file) ? pathToFileURL(file).href : file),
+  },
+};
 
 require(path.join(mathjaxDir, 'node-main.cjs'))
   .init({
