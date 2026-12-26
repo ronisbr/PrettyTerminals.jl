@@ -126,173 +126,181 @@ end
 
         PT._PANE_BACKEND[] = backend
 
-        @testset "Replacing the Content" begin
-            pane = PT.Pane("test-replace"; side = :above, ratio = 30)
+        # The content is sent to these panes through named pipes, which Windows does not
+        # have. The package does not use panes there.
+        if !Sys.iswindows()
+            @testset "Replacing the Content" begin
+                pane = PT.Pane("test-replace"; side = :above, ratio = 30)
 
-            @test !isopen(pane)
+                @test !isopen(pane)
 
-            pretty_terminal(pane, PT.Panel("One"))
+                pretty_terminal(pane, PT.Panel("One"))
 
-            @test isopen(pane)
-            @test backend.opened == [("test-replace", :above, 30, false)]
-            @test displaysize(pane) == (10, 30)
+                @test isopen(pane)
+                @test backend.opened == [("test-replace", :above, 30, false)]
+                @test displaysize(pane) == (10, 30)
 
-            # The pane is cleared, and the last line break is not written.
-            @test content(pane) == PT._PANE_CLEAR * chomp(expected(PT.Panel("One")))
+                # The pane is cleared, and the last line break is not written.
+                @test content(pane) == PT._PANE_CLEAR * chomp(expected(PT.Panel("One")))
 
-            pretty_terminal(pane, PT.Rule("Two"))
+                pretty_terminal(pane, PT.Rule("Two"))
 
-            @test content(pane) == PT._PANE_CLEAR * chomp(expected(PT.Rule("Two")))
-            @test length(backend.opened) == 1
+                @test content(pane) == PT._PANE_CLEAR * chomp(expected(PT.Rule("Two")))
+                @test length(backend.opened) == 1
 
-            # The width is that of the pane, and the keywords replace the defaults.
-            @test occursin("─"^24, content(pane))
+                # The width is that of the pane, and the keywords replace the defaults.
+                @test occursin("─"^24, content(pane))
 
-            pretty_terminal(pane, PT.Rule("Two"); display_size = (10, 12), color = false)
+                pretty_terminal(
+                    pane, PT.Rule("Two"); display_size = (10, 12), color = false
+                )
 
-            @test content(pane) == PT._PANE_CLEAR * "─ Two ──────"
-        end
+                @test content(pane) == PT._PANE_CLEAR * "─ Two ──────"
+            end
 
-        @testset "Reusing and Closing" begin
-            pane = PT.Pane("test-replace")
-            id   = pane._id
+            @testset "Reusing and Closing" begin
+                pane = PT.Pane("test-replace")
+                id   = pane._id
 
-            # A pane closed in the multiplexer is opened again.
-            PT._pane_close(backend, id)
+                # A pane closed in the multiplexer is opened again.
+                PT._pane_close(backend, id)
 
-            @test !isopen(pane)
+                @test !isopen(pane)
 
-            pretty_terminal(pane, "again")
+                pretty_terminal(pane, "again")
 
-            @test isopen(pane)
-            @test pane._id != id
-            @test length(backend.opened) == 2
+                @test isopen(pane)
+                @test pane._id != id
+                @test length(backend.opened) == 2
 
-            # A pane left open by another session is found by its label.
-            id       = pane._id
-            pane._id = nothing
+                # A pane left open by another session is found by its label.
+                id       = pane._id
+                pane._id = nothing
 
-            pretty_terminal(pane, "found")
+                pretty_terminal(pane, "found")
 
-            @test pane._id == id
-            @test length(backend.opened) == 2
+                @test pane._id == id
+                @test length(backend.opened) == 2
 
-            close(pane)
+                close(pane)
 
-            @test !isopen(pane)
-            @test last(backend.closed) == id
-            @test !ispath(PT._pane__path(backend, pane.name, false))
-        end
+                @test !isopen(pane)
+                @test last(backend.closed) == id
+                @test !ispath(PT._pane__path(backend, pane.name, false))
+            end
 
-        @testset "Pager and Appending" begin
-            pane = PT.Pane("test-pager"; pager = true)
+            @testset "Pager and Appending" begin
+                pane = PT.Pane("test-pager"; pager = true)
 
-            pretty_terminal(pane, PT.Panel("One"))
+                pretty_terminal(pane, PT.Panel("One"))
 
-            @test last(backend.opened) == ("test-pager", :auto, 40, true)
-            @test backend.refreshed == [pane._id]
+                @test last(backend.opened) == ("test-pager", :auto, 40, true)
+                @test backend.refreshed == [pane._id]
 
-            # The pager receives the output alone, with the images as half blocks.
-            @test content(pane) == expected(PT.Panel("One"); graphics = :blocks)
+                # The pager receives the output alone, with the images as half blocks.
+                @test content(pane) == expected(PT.Panel("One"); graphics = :blocks)
 
-            # The pager is told that it quits to load new content.
-            reload = PT._pane__path(backend, pane.name, true) * PT._PANE_RELOAD
+                # The pager is told that it quits to load new content.
+                reload = PT._pane__path(backend, pane.name, true) * PT._PANE_RELOAD
 
-            @test isfile(reload)
+                @test isfile(reload)
 
-            # While the pager has not loaded the content, it is not asked to quit again.
-            pretty_terminal(pane, "Two")
+                # While the pager has not loaded the content, it is not asked to quit again.
+                pretty_terminal(pane, "Two")
 
-            @test content(pane) == expected("Two"; graphics = :blocks)
-            @test length(backend.refreshed) == 1
+                @test content(pane) == expected("Two"; graphics = :blocks)
+                @test length(backend.refreshed) == 1
 
-            # The pager removes the file when it loads the content.
-            rm(reload)
-            pretty_terminal(pane, "Two")
+                # The pager removes the file when it loads the content.
+                rm(reload)
+                pretty_terminal(pane, "Two")
 
-            @test length(backend.refreshed) == 2
+                @test length(backend.refreshed) == 2
 
-            rm(reload)
+                rm(reload)
 
-            pane.update = :append
-            pretty_terminal(pane, "Three")
+                pane.update = :append
+                pretty_terminal(pane, "Three")
 
-            @test content(pane) ==
-                expected("Two"; graphics = :blocks) *
-                  expected("Three"; graphics = :blocks)
+                @test content(pane) ==
+                    expected("Two"; graphics = :blocks) *
+                      expected("Three"; graphics = :blocks)
 
-            # Changing the kind of the pane opens it again.
-            id         = pane._id
-            pane.pager = false
+                # Changing the kind of the pane opens it again.
+                id         = pane._id
+                pane.pager = false
 
-            pretty_terminal(pane, "Four")
+                pretty_terminal(pane, "Four")
 
-            @test id in backend.closed
-            @test pane._id != id
-            @test last(backend.opened) == ("test-pager", :auto, 40, false)
+                @test id in backend.closed
+                @test pane._id != id
+                @test last(backend.opened) == ("test-pager", :auto, 40, false)
 
-            # A line left without its break is finished before what is appended.
-            pane.update = :replace
-            pretty_terminal(pane, "Five")
+                # A line left without its break is finished before what is appended.
+                pane.update = :replace
+                pretty_terminal(pane, "Five")
 
-            @test content(pane) == PT._PANE_CLEAR * chomp(expected("Five"))
-            @test pane._unfinished
+                @test content(pane) == PT._PANE_CLEAR * chomp(expected("Five"))
+                @test pane._unfinished
 
-            pane.update = :append
-            pretty_terminal(pane, "Six")
+                pane.update = :append
+                pretty_terminal(pane, "Six")
 
-            @test content(pane) == "\n" * expected("Six")
-            @test !pane._unfinished
+                @test content(pane) == "\n" * expected("Six")
+                @test !pane._unfinished
 
-            close(pane)
-        end
+                close(pane)
+            end
 
-        @testset "Figures in a Pane" begin
-            png  = PT._image__encode_png(fill(0x00336699, 8, 16))
-            plot = SamplePlot(png)
-            pane = PT.Pane("test-figures")
+            @testset "Figures in a Pane" begin
+                png  = PT._image__encode_png(fill(0x00336699, 8, 16))
+                plot = SamplePlot(png)
+                pane = PT.Pane("test-figures")
 
-            PT.display_figures!(; pane = "test-figures")
+                PT.display_figures!(; pane = "test-figures")
 
-            current = only(filter(d -> d isa PT._FigureDisplay, Base.Multimedia.displays))
+                current = only(
+                    filter(d -> d isa PT._FigureDisplay, Base.Multimedia.displays)
+                )
 
-            @test current.pane === pane
-            @test displayable(current, MIME"image/png"())
+                @test current.pane === pane
+                @test displayable(current, MIME"image/png"())
 
-            # A figure fills the pane.
-            display(plot)
+                # A figure fills the pane.
+                display(plot)
 
-            image = PT.Image(
-                png; alt = "SamplePlot", width = PT.Fixed(30), height = PT.Fixed(10)
-            )
+                image = PT.Image(
+                    png; alt = "SamplePlot", width = PT.Fixed(30), height = PT.Fixed(10)
+                )
 
-            @test content(pane) == PT._PANE_CLEAR * chomp(expected(image))
-            @test occursin("\e_Ga=T,U=1,q=2,f=100,", content(pane))
+                @test content(pane) == PT._PANE_CLEAR * chomp(expected(image))
+                @test occursin("\e_Ga=T,U=1,q=2,f=100,", content(pane))
 
-            # The keywords of the size replace that default.
-            PT.display_figures!(; pane, width = PT.Fixed(12))
-            display(plot)
+                # The keywords of the size replace that default.
+                PT.display_figures!(; pane, width = PT.Fixed(12))
+                display(plot)
 
-            image = PT.Image(png; alt = "SamplePlot", width = PT.Fixed(12))
+                image = PT.Image(png; alt = "SamplePlot", width = PT.Fixed(12))
 
-            @test content(pane) == PT._PANE_CLEAR * chomp(expected(image))
+                @test content(pane) == PT._PANE_CLEAR * chomp(expected(image))
 
-            # In the debugging mode, the box is shown in the pane.
-            PT.display_figures!(; pane, mode = :debug)
-            display(plot)
+                # In the debugging mode, the box is shown in the pane.
+                PT.display_figures!(; pane, mode = :debug)
+                display(plot)
 
-            @test occursin("SamplePlot", content(pane))
-            @test occursin("Render", content(pane))
+                @test occursin("SamplePlot", content(pane))
+                @test occursin("Render", content(pane))
 
-            # Without a multiplexer, the figures are left to the current terminal.
-            PT._PANE_BACKEND[] = nothing
+                # Without a multiplexer, the figures are left to the current terminal.
+                PT._PANE_BACKEND[] = nothing
 
-            @test !PT._figure_display__in_pane(current)
+                @test !PT._figure_display__in_pane(current)
 
-            PT._PANE_BACKEND[] = backend
+                PT._PANE_BACKEND[] = backend
 
-            PT.display_figures!(false)
-            close(pane)
+                PT.display_figures!(false)
+                close(pane)
+            end
         end
 
         @testset "Documentation in a Pane" begin

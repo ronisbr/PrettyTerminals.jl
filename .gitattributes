@@ -1,0 +1,2 @@
+# The tests compare the exact content of the reference files, also on Windows.
+test/references/*.txt text eol=lf
