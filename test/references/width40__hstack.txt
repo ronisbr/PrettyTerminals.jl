@@ -1,0 +1,8 @@
+╭─ Title ───────────────────╮│╭───╮│text
+│ The quick brown fox jumps │││ b ││
+│ over the lazy dog. The    ││╰───╯│
+│ quick brown fox jumps     ││     │
+│ over the lazy dog. The    ││     │
+│ quick brown fox jumps     ││     │
+│ over the lazy dog.        ││     │
+╰───────────────────── Sub ─╯│     │

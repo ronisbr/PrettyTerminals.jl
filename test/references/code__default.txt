@@ -1,0 +1,4 @@
+function f(x::Int)
+    # A comment
+    return 2x + 1 + very_long_function_name(x, x, x, x, x, …
+end

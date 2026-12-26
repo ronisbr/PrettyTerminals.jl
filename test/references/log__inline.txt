@@ -1,0 +1,5 @@
+12:00:01.000 Info    The quick brown fox jumps over the lazy
+                     dog. The quick brown fox jumps over the
+                     lazy dog. The quick brown fox jumps
+                     over the lazy dog.  (a: 1, b: two, c:
+                     [1, 2, 3])

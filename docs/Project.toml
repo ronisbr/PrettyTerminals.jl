@@ -1,0 +1,13 @@
+[deps]
+Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
+Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+Logging = "56ddb016-857b-54e1-b83d-db4d58db5568"
+PrettyTerminals = "2b55d619-5b7f-4542-9b92-82232e64a7b6"
+ProgressLogging = "33c8b6b6-d38a-422a-b730-caa89a2f386c"
+StyledStrings = "f489334b-da3d-4c2e-b8f0-e476e12c162b"
+
+[sources]
+PrettyTerminals = {path = "/home/ronan.arraes/tmp/PrettyTerminals"}
+
+[compat]
+Documenter = "1"

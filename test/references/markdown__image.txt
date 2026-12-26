@@ -1,0 +1,14 @@
+Text with an inline image inside.
+
+_Ga=T,U=1,q=2,f=100,i=5561281,c=4,r=1,m=0;iVBORw0KGgoAAAANSUhEUgAAAAQAAAACCAYAAAB/qH1jAAAALUlEQVR4AQEiAN3/AP8AAP8A/wD/AAD///////8A//8A/wD/////AP//AAAA/0zjE+05dIrYAAAAAElFTkSuQmCC\[38;2;84;219;193m􎻮̅̅􎻮̅̍􎻮̅̎􎻮̅̐[39m
+
+[90m[ima[39m
+[90mge:[39m
+[90mRemo[39m
+[90mte][39m
+
+[90m[ima[39m
+[90mge:[39m
+[90mnoth[39m
+[90ming.[39m
+[90mpng][39m

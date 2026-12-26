@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 250" width="250" height="250">
+  <title>PrettyTerminals.jl</title>
+
+  <!-- Terminal window -->
+  <rect width="250" height="250" rx="14" fill="#000000"/>
+  <rect x="12" y="34" width="226" height="204" rx="3" fill="#FFFFFF"/>
+  <circle cx="21" cy="17" r="5.5" fill="#FFFFFF"/>
+  <circle cx="38" cy="17" r="5.5" fill="#FFFFFF"/>
+  <circle cx="55" cy="17" r="5.5" fill="#FFFFFF"/>
+
+  <!-- Rule -->
+  <path d="M28 64H84M166 64H222" stroke="#000000" stroke-width="6"/>
+  <rect x="94" y="52" width="62" height="24" rx="4" fill="#4D64AE"/>
+
+  <!-- Progress bar -->
+  <rect x="28" y="97" width="194" height="22" rx="4" fill="#000000" opacity=".18"/>
+  <rect x="28" y="97" width="122" height="22" rx="4" fill="#CA3C32"/>
+
+  <!-- Sparkline -->
+  <rect x="28" y="162" width="24" height="14" rx="2" fill="#399746"/>
+  <rect x="62" y="150" width="24" height="26" rx="2" fill="#399746"/>
+  <rect x="96" y="156" width="24" height="20" rx="2" fill="#399746"/>
+  <rect x="130" y="138" width="24" height="38" rx="2" fill="#399746"/>
+  <rect x="164" y="146" width="24" height="30" rx="2" fill="#399746"/>
+  <rect x="198" y="132" width="24" height="44" rx="2" fill="#399746"/>
+
+  <!-- Badges -->
+  <rect x="28" y="192" width="68" height="28" rx="14" fill="#9259A3"/>
+  <rect x="106" y="192" width="44" height="28" rx="14" fill="#9259A3"/>
+  <rect x="160" y="192" width="62" height="28" rx="14" fill="#9259A3"/>
+</svg>

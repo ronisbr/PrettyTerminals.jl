@@ -1,0 +1,8 @@
+╭────────────────────────────╮╭────────────────────────────╮
+│ The quick brown fox jumps  ││ The quick brown fox jumps  │
+│ over the lazy dog. The     ││ over the lazy dog. The     │
+│ quick brown fox jumps over ││ quick brown fox jumps over │
+│ the lazy dog. The quick    ││ the lazy dog. The quick    │
+│ brown fox jumps over the   ││ brown fox jumps over the   │
+│ lazy dog.                  ││ lazy dog.                  │
+╰────────────────────────────╯╰────────────────────────────╯

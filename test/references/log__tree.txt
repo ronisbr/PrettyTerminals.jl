@@ -1,0 +1,3 @@
+12:00:01.000 Info    Propagation started
+                     ├ orbit: sso
+                     └ step: 0.5

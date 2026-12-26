@@ -1,0 +1,214 @@
+]0;Julia]0;Julia  [48;2;122;162;247m                                                                                            [49m
+  [48;2;122;162;247m   [38;2;22;22;30m[1mPrettyTerminals.jl[39m[22m                                                                       [49m
+  [48;2;122;162;247m                                                                                            [49m
+
+  [38;2;230;233;245m[1mPrettyTerminals.jl[39m[22m prints structured, styled output in the terminal: panels, tables, trees,
+  progress bars, logs, and live dashboards. Everything is built from [38;2;158;206;106m[3melements[39m[23m, small immutable
+  descriptions that the package measures and renders.
+
+  [38;2;122;162;247m▎[39m [38;2;86;95;137m[3mThis manual is itself a Markdown file rendered with [38;2;122;162;247m[48;2;31;35;53mMarkdownText[38;2;86;95;137m[49m.[39m[23m
+
+  [38;2;122;162;247m[48;2;42;47;69m▌[39m [38;2;230;233;245m[1mInstallation[39m[22m                                                                              [49m
+
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m1[38;2;192;202;245m  [31musing[38;2;192;202;245m Pkg                                                                              [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m2[38;2;192;202;245m  Pkg.add(url = [32m"[32mhttps://github.com/ronisbr/PrettyTerminals.jl[32m"[38;2;192;202;245m)                         [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+
+  The package requires Julia 1.13 or newer.
+
+  [38;2;122;162;247m[48;2;42;47;69m▌[39m [38;2;230;233;245m[1mQuick start[39m[22m                                                                               [49m
+
+  Only [38;2;122;162;247m[48;2;31;35;53mpretty_terminal[39m[49m is exported. Every other name is public and is reached through the
+  module, usually with a short alias:
+
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m1[38;2;192;202;245m  [31musing[38;2;192;202;245m PrettyTerminals                                                                  [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m2[38;2;192;202;245m  [31mimport[38;2;192;202;245m PrettyTerminals [31mas[38;2;192;202;245m PT                                                           [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m3[38;2;192;202;245m                                                                                         [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m4[38;2;192;202;245m  pretty_terminal(PT.Panel([32m"[32mHello, world![32m"[38;2;192;202;245m; title = [32m"[32mGreeting[32m"[38;2;192;202;245m))                         [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+
+  The function has three forms:
+
+  [38;2;122;162;247m[1m Call                                Output      [39m[22m
+  [38;2;86;95;137m─────────────────────────────────────────────────[39m
+   pretty_terminal(el; kwargs...)      To stdout
+   pretty_terminal(io, el; kwargs...)  To a stream
+   pretty_terminal(String, el; ...)    To a string
+
+  The keywords [38;2;122;162;247m[48;2;31;35;53mdisplay_size[39m[49m, [38;2;122;162;247m[48;2;31;35;53mcolor[39m[49m, [38;2;122;162;247m[48;2;31;35;53municode[39m[49m, and [38;2;122;162;247m[48;2;31;35;53mtheme[39m[49m override what is detected from the
+  terminal.
+
+  [38;2;86;95;137m╭─[39m [38;2;122;162;247m[1mNote[39m[22m [38;2;86;95;137m───────────────────────────────────────────────────────────────────────────────────╮[39m
+  [38;2;86;95;137m│[39m  [38;2;122;162;247m[48;2;31;35;53mshow[39m[49m prints a compact description of an element, whereas [38;2;122;162;247m[48;2;31;35;53mprint[39m[49m and [38;2;122;162;247m[48;2;31;35;53mdisplay[39m[49m render it.   [38;2;86;95;137m│[39m
+  [38;2;86;95;137m╰──────────────────────────────────────────────────────────────────────────────────────────╯[39m
+
+  [38;2;122;162;247m[48;2;42;47;69m▌[39m [38;2;230;233;245m[1mElements[39m[22m                                                                                  [49m
+
+  An element has four parts:
+
+  [38;2;122;162;247m1.[39m [38;2;122;162;247m[48;2;31;35;53mcontent[39m[49m: [38;2;158;206;106m[3mwhat[39m[23m is shown;
+  [38;2;122;162;247m2.[39m [38;2;122;162;247m[48;2;31;35;53mlayout[39m[49m: [38;2;158;206;106m[3mwhere[39m[23m and with which size;
+  [38;2;122;162;247m3.[39m [38;2;122;162;247m[48;2;31;35;53mformat[39m[49m: which [38;2;158;206;106m[3mcharacters[39m[23m are used;
+  [38;2;122;162;247m4.[39m [38;2;122;162;247m[48;2;31;35;53mstyle[39m[49m: which [38;2;158;206;106m[3mfaces[39m[23m (colors and attributes) are used.
+
+  The fields of the layout and of the format are passed as flat keywords:
+
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m1[38;2;192;202;245m  PT.Panel([32m"[32mContent[32m"[38;2;192;202;245m; title = [32m"[32mTitle[32m"[38;2;192;202;245m, border = :double, width = PT.Fixed(40))           [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+
+  [38;2;122;162;247m[1mAvailable elements[39m[22m
+
+  [38;2;122;162;247m[1m Element       Purpose                                        [39m[22m
+  [38;2;86;95;137m──────────────────────────────────────────────────────────────[39m
+   TextBlock     Text with wrapping, cropping, and alignment
+   Rule          Horizontal line with an optional title
+   Heading       Title of a section, with a bar or an underline
+   Panel         Border around another element
+   KeyValue      Aligned pairs
+   List          Bulleted or numbered items, possibly nested
+   Tree          Hierarchy drawn with guides
+   Table         Table rendered by PrettyTables.jl
+   Code          Source code with syntax highlighting
+   MarkdownText  Markdown document
+   Badge         Short highlighted label
+   Bar           Horizontal bar chart
+   Gauge         Fraction shown as a filled line
+   Sparkline     Series shown in one line
+   Spacer        Empty space
+   HStack        Children side by side
+   VStack        Children one below the other
+   Grid          Children in rows and columns
+
+  Strings, styled strings, and anything with a [38;2;122;162;247m[48;2;31;35;53mPT.element[39m[49m method can be used wherever an
+  element is expected.
+
+  [38;2;122;162;247m[48;2;42;47;69m▌[39m [38;2;230;233;245m[1mLayout[39m[22m                                                                                    [49m
+
+  Widths and heights are one of four sizes:
+
+  [38;2;122;162;247m•[39m [38;2;122;162;247m[48;2;31;35;53mPT.Fixed(n)[39m[49m: exactly [38;2;122;162;247m[48;2;31;35;53mn[39m[49m cells;
+  [38;2;122;162;247m•[39m [38;2;122;162;247m[48;2;31;35;53mPT.Fit()[39m[49m: the natural size of the content;
+  [38;2;122;162;247m•[39m [38;2;122;162;247m[48;2;31;35;53mPT.Fill(weight)[39m[49m: a share of the remaining space;
+  [38;2;122;162;247m•[39m [38;2;122;162;247m[48;2;31;35;53mPT.Fraction(1 // 2)[39m[49m: a fraction of the available space.
+
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m1[38;2;192;202;245m  pretty_terminal(                                                                       [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m2[38;2;192;202;245m      PT.HStack(                                                                         [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m3[38;2;192;202;245m          PT.Panel([32m"[32mFixed[32m"[38;2;192;202;245m; width = PT.Fixed(14)),                                       [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m4[38;2;192;202;245m          PT.Panel([32m"[32mOne share[32m"[38;2;192;202;245m; width = PT.Fill(1)),                                     [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m5[38;2;192;202;245m          PT.Panel([32m"[32mTwo shares[32m"[38;2;192;202;245m; width = PT.Fill(2));                                    [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m6[38;2;192;202;245m          gap = 1,                                                                       [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m7[38;2;192;202;245m          width = PT.Fixed(70),                                                          [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m8[38;2;192;202;245m      ),                                                                                 [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m9[38;2;192;202;245m  )                                                                                      [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+
+  The other layout keywords are [38;2;122;162;247m[48;2;31;35;53malignment[39m[49m, [38;2;122;162;247m[48;2;31;35;53mvertical_alignment[39m[49m, [38;2;122;162;247m[48;2;31;35;53mpadding[39m[49m, [38;2;122;162;247m[48;2;31;35;53mmargin[39m[49m, [38;2;122;162;247m[48;2;31;35;53moverflow[39m[49m
+  ([38;2;122;162;247m[48;2;31;35;53m:wrap[39m[49m, [38;2;122;162;247m[48;2;31;35;53m:crop[39m[49m, or [38;2;122;162;247m[48;2;31;35;53m:ellipsis[39m[49m), and [38;2;122;162;247m[48;2;31;35;53mgap[39m[49m. Paddings and margins are named tuples, such as [38;2;122;162;247m[48;2;31;35;53m(;[39m[49m
+  [38;2;122;162;247m[48;2;31;35;53mleft = 2, top = 1)[39m[49m.
+
+  [38;2;122;162;247m[48;2;42;47;69m▌[39m [38;2;230;233;245m[1mThemes[39m[22m                                                                                    [49m
+
+  A theme supplies the formats and styles that the elements do not set. Its keywords are the
+  names of the format and style types in snake case:
+
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 1[38;2;192;202;245m  [31mimport[38;2;192;202;245m StyledStrings: Face                                                            [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 2[38;2;192;202;245m                                                                                        [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 3[38;2;192;202;245m  theme = PT.Theme(;                                                                    [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 4[38;2;192;202;245m      panel_format = PT.PanelFormat(; border = :double),                                [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 5[38;2;192;202;245m      panel_style  = PT.PanelStyle(; border = Face(; foreground = :magenta)),           [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 6[38;2;192;202;245m  )                                                                                     [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 7[38;2;192;202;245m                                                                                        [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 8[38;2;192;202;245m  PT.with_theme(theme) [31mdo[38;2;192;202;245m                                                               [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 9[38;2;192;202;245m      pretty_terminal(PT.Panel([32m"[32mThemed[32m"[38;2;192;202;245m))                                               [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m10[38;2;192;202;245m  [31mend[38;2;192;202;245m                                                                                   [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+
+  A value is looked up in this order:
+
+  [38;2;122;162;247m1.[39m the element itself;
+  [38;2;122;162;247m2.[39m the theme in effect ([38;2;122;162;247m[48;2;31;35;53mPT.with_theme[39m[49m or the keyword [38;2;122;162;247m[48;2;31;35;53mtheme[39m[49m);
+  [38;2;122;162;247m3.[39m the theme set with [38;2;122;162;247m[48;2;31;35;53mPT.set_default_theme![39m[49m;
+  [38;2;122;162;247m4.[39m the defaults of the package.
+
+  When the terminal does not support Unicode, or with [38;2;122;162;247m[48;2;31;35;53municode = false[39m[49m, the formats fall back
+  to ASCII characters.
+
+  [38;2;122;162;247m[48;2;42;47;69m▌[39m [38;2;230;233;245m[1mProgress[39m[22m                                                                                  [49m
+
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m1[38;2;192;202;245m  [31mfor[38;2;192;202;245m k [31min[38;2;192;202;245m PT.progress(1:n; description = [32m"[32mPropagating[32m"[38;2;192;202;245m)                                 [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m2[38;2;192;202;245m      step!(sim)                                                                         [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m3[38;2;192;202;245m  [31mend[38;2;192;202;245m                                                                                    [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+
+  For manual control, create a [38;2;122;162;247m[48;2;31;35;53mPT.ProgressBar[39m[49m and call [38;2;122;162;247m[48;2;31;35;53mPT.next![39m[49m, [38;2;122;162;247m[48;2;31;35;53mPT.update![39m[49m, and [38;2;122;162;247m[48;2;31;35;53mPT.finish![39m[49m. A
+  [38;2;122;162;247m[48;2;31;35;53mPT.Spinner[39m[49m shows work of unknown length. Several bars active at the same time are stacked.
+
+  [38;2;122;162;247m[48;2;42;47;69m▌[39m [38;2;230;233;245m[1mLogging[39m[22m                                                                                   [49m
+
+  [38;2;122;162;247m[48;2;31;35;53mPT.PrettyLogger[39m[49m is a logger for the standard macros:
+
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m1[38;2;192;202;245m  [31musing[38;2;192;202;245m Logging                                                                          [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m2[38;2;192;202;245m                                                                                         [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m3[38;2;192;202;245m  with_logger(PT.PrettyLogger(; time_source = () [31m->[38;2;192;202;245m sim.t)) [31mdo[38;2;192;202;245m                           [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m4[38;2;192;202;245m      @info [32m"[32mPropagation started[32m"[38;2;192;202;245m orbit = :sso step = 0.5                                [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m5[38;2;192;202;245m      @warn [32m"[32mEclipse entry[32m"[38;2;192;202;245m duration = [32m"[32m35 min[32m"[38;2;192;202;245m                                          [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m6[38;2;192;202;245m  [31mend[38;2;192;202;245m                                                                                    [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+
+  [38;2;122;162;247m•[39m [38;2;122;162;247m[48;2;31;35;53mtime_source[39m[49m replaces the wall clock, for example by the [38;2;158;206;106m[3msimulation time[39m[23m.
+  [38;2;122;162;247m•[39m The key [38;2;122;162;247m[48;2;31;35;53m_time[39m[49m overrides the time of a single record.
+  [38;2;122;162;247m•[39m The formats [38;2;122;162;247m[48;2;31;35;53mlog_format__tree[39m[49m, [38;2;122;162;247m[48;2;31;35;53mlog_format__inline[39m[49m, and [38;2;122;162;247m[48;2;31;35;53mlog_format__columns[39m[49m select the
+    arrangement.
+  [38;2;122;162;247m•[39m A [38;2;122;162;247m[48;2;31;35;53mPT.LogBuffer[39m[49m keeps the latest records, which a [38;2;122;162;247m[48;2;31;35;53mPT.LogView[39m[49m shows as a pane.
+
+  [38;2;122;162;247m[48;2;42;47;69m▌[39m [38;2;230;233;245m[1mLive output[39m[22m                                                                               [49m
+
+  A live region is redrawn in place at the bottom of the terminal, and everything printed
+  meanwhile appears above it:
+
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 1[38;2;192;202;245m  bar = PT.ProgressBar(; total = n, description = [32m"[32mPropagating[32m"[38;2;192;202;245m)                        [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 2[38;2;192;202;245m                                                                                        [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 3[38;2;192;202;245m  PT.live() [31mdo[38;2;192;202;245m region                                                                   [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 4[38;2;192;202;245m      PT.set_view!(region) [31mdo[38;2;192;202;245m                                                           [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 5[38;2;192;202;245m          PT.VStack(PT.Panel(status(sim); title = [32m"[32mStatus[32m"[38;2;192;202;245m), bar)                       [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 6[38;2;192;202;245m      [31mend[38;2;192;202;245m                                                                               [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 7[38;2;192;202;245m                                                                                        [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 8[38;2;192;202;245m      [31mfor[38;2;192;202;245m k [31min[38;2;192;202;245m 1:n                                                                      [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m 9[38;2;192;202;245m          step!(sim)                                                                    [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m10[38;2;192;202;245m          PT.next!(bar)                                                                 [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m11[38;2;192;202;245m      [31mend[38;2;192;202;245m                                                                               [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m12[38;2;192;202;245m  [31mend[38;2;192;202;245m                                                                                   [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+
+  [38;2;122;162;247m[48;2;31;35;53mPT.update!(region, el)[39m[49m replaces what the region shows, and [38;2;122;162;247m[48;2;31;35;53mPT.set_view![39m[49m installs a function
+  that builds the element for each frame.
+
+  [38;2;86;95;137m╭─[39m [38;2;122;162;247m[1mWarning[39m[22m [38;2;86;95;137m────────────────────────────────────────────────────────────────────────────────╮[39m
+  [38;2;86;95;137m│[39m  A view function must only build elements; it must never print.                          [38;2;86;95;137m│[39m
+  [38;2;86;95;137m╰──────────────────────────────────────────────────────────────────────────────────────────╯[39m
+
+  [38;2;122;162;247m[48;2;42;47;69m▌[39m [38;2;230;233;245m[1mExtending[39m[22m                                                                                 [49m
+
+  A new element is a subtype of [38;2;122;162;247m[48;2;31;35;53mPT.AbstractElement[39m[49m with the four fields above and two methods:
+
+  [38;2;122;162;247m•[39m [38;2;122;162;247m[48;2;31;35;53mPT.measure_content(el, ctx)[39m[49m: the natural size of the content;
+  [38;2;122;162;247m•[39m [38;2;122;162;247m[48;2;31;35;53mPT.render_content(el, ctx, width, height)[39m[49m: the lines of the content.
+
+  Layout, themes, and the ASCII fallback then work as for the built-in elements. To show an
+  existing type, defining [38;2;122;162;247m[48;2;31;35;53mPT.element(x)[39m[49m is enough:
+
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m  [38;2;86;95;137m1[38;2;192;202;245m  PT.element(v::Vec3) = PT.KeyValue([[32m"[32mx[32m"[38;2;192;202;245m => v.x, [32m"[32my[32m"[38;2;192;202;245m => v.y, [32m"[32mz[32m"[38;2;192;202;245m => v.z])                [39m[49m
+  [38;2;192;202;245m[48;2;31;35;53m                                                                                            [39m[49m
+
+  [38;2;42;47;69m────────────────────────────────────────────────────────────────────────────────────────────[39m
+
+  [38;2;158;206;106m[3mSee the documentation in [38;2;122;162;247m[48;2;31;35;53mdocs/[38;2;158;206;106m[49m for the complete reference.[39m[23m

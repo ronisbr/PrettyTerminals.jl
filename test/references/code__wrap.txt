@@ -1,0 +1,7 @@
+1  function f(x::Int)
+2      # A comment
+3      return 2x + 1 +
+   very_long_function_name(x,
+   x, x, x, x, x, x, x, x, x,
+   x, x)
+4  end

@@ -1,0 +1,663 @@
+## Description #############################################################################
+#
+# Panes: separate regions of a terminal multiplexer, such as the blocks of rex, in which the
+# output of the package can be shown while the work continues in the current terminal.
+#
+############################################################################################
+
+public Pane
+
+# Valid sides of the current terminal in which a pane is opened.
+const _PANE_SIDES = (:auto, :right, :left, :above, :below)
+
+# Valid ways of updating a pane that already has content.
+const _PANE_UPDATES = (:replace, :append)
+
+# Sequences written before the content of a pane that is replaced: hide the cursor, delete
+# the images of the kitty protocol, and clear the screen and the scrollback.
+const _PANE_CLEAR = "\e[?25l\e_Ga=d,d=A,q=2\e\\\e[H\e[2J\e[3J"
+
+"""
+    abstract type _PaneBackend
+
+Terminal multiplexer that can open panes. A backend implements [`_pane_open`](@ref),
+[`_pane_find`](@ref), [`_pane_size`](@ref), [`_pane_refresh`](@ref),
+[`_pane_close`](@ref), and [`_pane_key`](@ref).
+"""
+abstract type _PaneBackend end
+
+"""
+    struct _RexBackend <: _PaneBackend
+
+Backend for the multiplexer rex, in which the panes are blocks.
+
+# Fields
+
+- `session::String`: Identifier of the session of rex.
+- `anchor::String`: Identifier of the block beside which the panes are opened. If it is
+    empty, the focused block is used.
+"""
+struct _RexBackend <: _PaneBackend
+    session::String
+    anchor::String
+end
+
+# Backend of the panes: `:detect` to detect it from the environment, `nothing` for none, or
+# a backend.
+const _PANE_BACKEND = Ref{Any}(:detect)
+
+# Directory with the files through which the content is sent to the panes. If it is
+# `nothing`, a directory in the temporary directory of the system is used.
+const _PANE_DIRECTORY = Ref{Union{Nothing, String}}(nothing)
+
+"""
+    mutable struct Pane
+
+Region of a terminal multiplexer, separate from the current terminal, in which output is
+shown. Hence, the output stays visible while the work continues in the current terminal:
+a figure, the documentation of a function, or the state of a computation.
+
+    Pane(name::AbstractString; kwargs...) -> Pane
+
+Return the pane with the `name`. A pane is unique by its name: the first call creates it,
+and every other call with the same name returns the same pane, which is how a pane that is
+already open is reused. The keywords that are passed replace the options of an existing
+pane.
+
+The pane is opened in the multiplexer when something is first shown in it with
+[`pretty_terminal`](@ref), and it is opened again if it was closed. A pane that was left
+open by a previous session of Julia is reused.
+
+The supported multiplexer is **rex**. Anywhere else, what is sent to a pane is printed in
+the current terminal instead.
+
+!!! note
+
+    The `name` can have only letters, digits, spaces, and the characters `_`, `-`, and
+    `.`. It is the label of the pane in the multiplexer.
+
+# Keywords
+
+- `side::Symbol`: Side of the current terminal in which the pane is opened: `:auto`,
+    `:right`, `:left`, `:above`, or `:below`. `:auto` selects the best fit: to
+    the left if the current terminal is wider than it is tall, in pixels, and above
+    otherwise. It is used when the pane is opened.
+    (**Default**: `:auto`)
+- `ratio::Integer`: Percentage of the current terminal that the pane takes, from 1 to 99.
+    It is used when the pane is opened.
+    (**Default**: `40`)
+- `update::Symbol`: What happens to the content of the pane when something else is shown:
+    `:replace` clears the pane first, and `:append` keeps the content, as in a terminal.
+    (**Default**: `:replace`)
+- `pager::Bool`: If `true`, the content is shown by a pager: it starts at the top, and it
+    is scrolled with the keys of the pager after focusing the pane. The pager is
+    **TerminalPager.jl** if that package is loaded when the pane is opened, running in
+    another process of Julia, and `less` otherwise. A pane with a pager draws the images
+    with half blocks. It is used when the pane is opened.
+    (**Default**: `false`)
+
+# Extended help
+
+## Throws
+
+- `ArgumentError`: If the `name`, the `side`, the `ratio`, or the `update` is not valid.
+
+## Examples
+
+```julia
+using PrettyTerminals
+import PrettyTerminals as PT
+
+pane = PT.Pane("status"; side = :below, ratio = 30)
+
+pretty_terminal(pane, PT.Panel("Running"))
+pretty_terminal(pane, PT.Panel("Done"))      # Replaces the content.
+
+isopen(pane)
+close(pane)
+```
+"""
+mutable struct Pane
+    const name::String
+    side::Symbol
+    ratio::Int
+    update::Symbol
+    pager::Bool
+
+    # Identifier of the pane in the multiplexer, or `nothing` if it was not opened.
+    _id::Union{Nothing, String}
+
+    # Whether the open pane has a pager.
+    _paged::Bool
+
+    # Whether the last line written to the pane was left without its line break.
+    _unfinished::Bool
+end
+
+# Function that returns the command of the pager of a pane from the path of the file with
+# its content. It is set by the extension of TerminalPager.jl; `nothing` selects `less`.
+const _PANE_PAGER = Ref{Any}(nothing)
+
+# Suffix of the file that marks that the pager of a pane quits to load new content. If the
+# pager quits without this file, the user quitted it, and the pane is closed.
+const _PANE_RELOAD = ".reload"
+
+# Panes by name, and the lock that protects them and what is written to them.
+const _PANES      = Dict{String, Pane}()
+const _PANES_LOCK = ReentrantLock()
+
+function Pane(
+    name::AbstractString;
+    side::Union{Nothing, Symbol} = nothing,
+    ratio::Union{Nothing, Integer} = nothing,
+    update::Union{Nothing, Symbol} = nothing,
+    pager::Union{Nothing, Bool} = nothing,
+)
+    if isnothing(match(r"^[A-Za-z0-9_.\- ]+$", name))
+        throw(
+            ArgumentError(
+                "the name of a pane can have only letters, digits, spaces, `_`, `-`, " *
+                "and `.`, got $(repr(name)).",
+            ),
+        )
+    end
+
+    _check_symbol(:side, side, _PANE_SIDES)
+    _check_symbol(:update, update, _PANE_UPDATES)
+
+    if !isnothing(ratio) && !(1 <= ratio <= 99)
+        throw(ArgumentError("`ratio` must be between 1 and 99, got $ratio."))
+    end
+
+    return @lock _PANES_LOCK begin
+        pane = get!(_PANES, String(name)) do
+            Pane(String(name), :auto, 40, :replace, false, nothing, false, false)
+        end
+
+        isnothing(side) || (pane.side = side)
+        isnothing(ratio) || (pane.ratio = Int(ratio))
+        isnothing(update) || (pane.update = update)
+        isnothing(pager) || (pane.pager = pager)
+
+        pane
+    end
+end
+
+function Base.show(io::IO, pane::Pane)
+    print(io, "Pane(", repr(pane.name), ", ", repr(pane.side), ", ", pane.ratio, "%")
+    pane.update === :append && print(io, ", append")
+    pane.pager && print(io, ", pager")
+    print(io, ")")
+
+    return nothing
+end
+
+"""
+    isopen(pane::Pane) -> Bool
+
+Return whether the `pane` is open in the multiplexer.
+"""
+function Base.isopen(pane::Pane)
+    return @lock _PANES_LOCK begin
+        backend = _pane__backend()
+
+        !isnothing(backend) &&
+            !isnothing(pane._id) &&
+            !isnothing(_pane_size(backend, pane._id))
+    end
+end
+
+"""
+    close(pane::Pane) -> Nothing
+
+Close the `pane` in the multiplexer. It is opened again if something is shown in it.
+"""
+function Base.close(pane::Pane)
+    @lock _PANES_LOCK begin
+        backend = _pane__backend()
+
+        if !isnothing(backend) && !isnothing(pane._id)
+            _pane_close(backend, pane._id)
+            path = _pane__path(backend, pane.name, pane._paged)
+
+            rm(path; force = true)
+            rm(path * _PANE_RELOAD; force = true)
+        end
+
+        pane._id = nothing
+    end
+
+    return nothing
+end
+
+"""
+    displaysize(pane::Pane) -> Tuple{Int, Int}
+
+Return the number of lines and columns of the `pane`, which is opened if necessary. If
+there is no multiplexer, the size of `stdout` is returned.
+"""
+function Base.displaysize(pane::Pane)
+    return @lock _PANES_LOCK begin
+        target = _pane__open!(pane)
+        isnothing(target) ? displaysize(stdout) : last(target)
+    end
+end
+
+"""
+    pretty_terminal(pane::Pane, el; kwargs...) -> Nothing
+
+Show `el` in the `pane`, see [`Pane`](@ref), which is opened if necessary. The size is that
+of the pane, and the images are drawn with the graphics of the multiplexer. The keywords
+are those of the other methods and replace these values.
+
+If there is no multiplexer, `el` is shown in `stdout`.
+"""
+function pretty_terminal(
+    pane::Pane,
+    @nospecialize(el);
+    display_size::Union{Nothing, Tuple{Integer, Integer}} = nothing,
+    color::Union{Nothing, Bool, Symbol} = nothing,
+    graphics::Union{Nothing, Symbol} = nothing,
+    kwargs...,
+)
+    @lock _PANES_LOCK begin
+        target = _pane__open!(pane)
+
+        if isnothing(target)
+            pretty_terminal(stdout, el; display_size, color, graphics, kwargs...)
+            return nothing
+        end
+
+        backend, size = target
+
+        # A pager does not pass the sequences of the graphics of the terminal.
+        buf = IOBuffer()
+
+        pretty_terminal(
+            buf,
+            el;
+            display_size = something(display_size, Some(size)),
+            color        = something(color, Some(_pane__color())),
+            graphics     = something(graphics, Some(pane._paged ? :blocks : :kitty)),
+            kwargs...,
+        )
+
+        _pane__write(backend, pane, take!(buf))
+    end
+
+    return nothing
+end
+
+############################################################################################
+#                                    Private Functions                                     #
+############################################################################################
+
+"""
+    _pane__backend() -> Union{Nothing, _PaneBackend}
+
+Return the multiplexer in which the current process runs, or `nothing` if there is none.
+"""
+function _pane__backend()
+    backend = _PANE_BACKEND[]
+
+    backend === :detect || return backend
+
+    # rex sets the session and the block of each terminal in the environment. The content
+    # is sent through named pipes; hence, Windows is not supported.
+    session = get(ENV, "REX_SESSION", "")
+
+    if !Sys.iswindows() && !isempty(session) && !isnothing(Sys.which("rex"))
+        return _RexBackend(session, get(ENV, "REX_BLOCK", ""))
+    end
+
+    return nothing
+end
+
+"""
+    _pane__color() -> Symbol
+
+Return the color support used in the panes, which is detected from the environment as for
+a terminal.
+"""
+_pane__color() = _context__color(IOContext(devnull, :color => true), nothing)
+
+"""
+    _pane__path(backend::_PaneBackend, name::String, paged::Bool) -> String
+
+Return the path of the file through which the content is sent to the pane with the `name`
+in the `backend`: a named pipe, or a regular file if the pane is `paged`.
+"""
+function _pane__path(backend::_PaneBackend, name::String, paged::Bool)
+    root = something(
+        _PANE_DIRECTORY[], joinpath(tempdir(), "prettyterminals-panes-$(Libc.getuid())")
+    )
+
+    file = replace(name, ' ' => '+') * (paged ? ".txt" : ".fifo")
+
+    return joinpath(root, _pane_key(backend), file)
+end
+
+"""
+    _pane__quote(path::String) -> String
+
+Return the `path` quoted for the shell.
+"""
+_pane__quote(path::String) = "'" * replace(path, "'" => "'\\''") * "'"
+
+"""
+    _pane__pager_command(path::String) -> Cmd
+
+Return the command that shows the file `path` in a pager. The pager is that of the
+extension of TerminalPager.jl, if it is loaded, and `less` otherwise.
+
+The command waits until the file has content and opens the pager. When the pager quits,
+the file is shown again if the file `path * _PANE_RELOAD` exists, which is how new content
+is loaded, and that file is removed. Otherwise, the user quitted the pager; hence, the
+command ends, which closes the pane.
+"""
+function _pane__pager_command(path::String)
+    pager = _PANE_PAGER[]
+
+    isnothing(pager) || return pager(path)::Cmd
+
+    quoted = _pane__quote(path)
+
+    reload = _pane__quote(path * _PANE_RELOAD)
+
+    script =
+        "while :; do while [ ! -s $quoted ]; do sleep 0.1; done; clear; " *
+        "LESS= less -R -c $quoted || sleep 1; [ -e $reload ] || exit 0; " *
+        "rm -f $reload; done"
+
+    return `sh -c $script`
+end
+
+"""
+    _pane__open!(pane::Pane) -> Union{Nothing, Tuple{_PaneBackend, Tuple{Int, Int}}}
+
+Make sure that the `pane` is open, and return the multiplexer with the number of lines and
+columns of the pane. Return `nothing` if there is no multiplexer or if the pane cannot be
+opened; in the second case, a warning is shown.
+"""
+function _pane__open!(pane::Pane)
+    backend = _pane__backend()
+
+    isnothing(backend) && return nothing
+
+    # The pane is opened again if its kind changed.
+    if !isnothing(pane._id) && pane._paged != pane.pager
+        _pane_close(backend, pane._id)
+        pane._id = nothing
+    end
+
+    if !isnothing(pane._id)
+        size = _pane_size(backend, pane._id)
+
+        isnothing(size) || return backend, size
+    end
+
+    path = _pane__path(backend, pane.name, pane.pager)
+
+    # A pane left open by another session of Julia has its file and its label.
+    id = ispath(path) ? _pane_find(backend, pane.name) : nothing
+
+    if isnothing(id)
+        mkpath(dirname(path); mode = 0o700)
+        rm(path; force = true)
+        rm(path * _PANE_RELOAD; force = true)
+
+        if pane.pager
+            touch(path)
+        elseif ccall(:mkfifo, Cint, (Cstring, Cuint), path, 0o600) != 0
+            @warn "The pane $(repr(pane.name)) could not be opened: no named pipe."
+            return nothing
+        end
+
+        id = _pane_open(backend, pane, path)
+    end
+
+    size = isnothing(id) ? nothing : _pane_size(backend, id)
+
+    if isnothing(size)
+        @warn "The pane $(repr(pane.name)) could not be opened." maxlog = 1
+        pane._id = nothing
+        return nothing
+    end
+
+    pane._unfinished = pane._unfinished && pane._id == id
+
+    pane._id    = id
+    pane._paged = pane.pager
+
+    return backend, size
+end
+
+"""
+    _pane__write(backend::_PaneBackend, pane::Pane, bytes::Vector{UInt8}) -> Nothing
+
+Send the `bytes` of rendered output to the `pane`, which must be open in the `backend`,
+according to how the pane is updated.
+"""
+function _pane__write(backend::_PaneBackend, pane::Pane, bytes::Vector{UInt8})
+    path = _pane__path(backend, pane.name, pane._paged)
+    clear = pane.update === :replace
+
+    if pane._paged
+        open(io -> write(io, bytes), path, clear ? "w" : "a")
+
+        # The pager quits only once for each time that it is started; hence, nothing is
+        # sent if it has not loaded the previous content yet. Otherwise, the second quit
+        # would close the pane.
+        reload  = path * _PANE_RELOAD
+        pending = isfile(reload)
+
+        touch(reload)
+        pending || _pane_refresh(backend, pane._id::String)
+
+        return nothing
+    end
+
+    # Without the last line break, content with the height of the pane does not scroll.
+    # That line is finished if something is appended afterward.
+    unfinished = clear && !isempty(bytes) && last(bytes) == UInt8('\n')
+
+    unfinished && pop!(bytes)
+
+    open(path, "w") do io
+        if clear
+            write(io, _PANE_CLEAR)
+        elseif pane._unfinished
+            write(io, "\n")
+        end
+
+        return write(io, bytes)
+    end
+
+    pane._unfinished = unfinished
+
+    return nothing
+end
+
+"""
+    _pane_key(backend::_PaneBackend) -> String
+
+Return a name, valid as the name of a directory, for the session of the `backend`.
+"""
+_pane_key(backend::_RexBackend) = replace(backend.session, r"[^A-Za-z0-9_.-]" => "_")
+
+"""
+    _pane_open(backend::_PaneBackend, pane::Pane, path::String) -> Union{Nothing, String}
+
+Open the `pane` in the `backend`, showing what is written to the file `path`, and return
+its identifier, or `nothing` if it could not be opened.
+"""
+function _pane_open(backend::_RexBackend, pane::Pane, path::String)
+    # The pipe is opened for reading and writing; hence, it never reaches its end.
+    program = if pane.pager
+        _pane__pager_command(path)
+    else
+        `sh -c $("exec cat <> " * _pane__quote(path))`
+    end
+
+    side = pane.side
+
+    # The best fit divides the longer dimension of the block that is split.
+    if side === :auto
+        anchor = backend.anchor
+        output = isempty(anchor) ? nothing : _rex__run(`rex block call -b $anchor size`)
+        side   = isnothing(output) ? :left : _rex__best_side(output)
+    end
+
+    command = `rex split --split=$side --ratio $(pane.ratio) --focus=false`
+    command = `$command --label $(pane.name) --json`
+
+    isempty(backend.anchor) || (command = `$command -b $(backend.anchor)`)
+
+    output = _rex__run(`$command -- $program`)
+    id     = isnothing(output) ? nothing : _rex__created(output)
+
+    isnothing(id) && return nothing
+
+    # The size of a new block is only known after the layout is updated.
+    for _ in 1:20
+        output = _rex__run(`rex block call -b $id size`)
+
+        (isnothing(output) || occursin("\"desired\":[{", output)) && break
+
+        sleep(0.05)
+    end
+
+    return id
+end
+
+"""
+    _pane_find(backend::_PaneBackend, name::String) -> Union{Nothing, String}
+
+Return the identifier of the open pane with the label `name` in the `backend`, or
+`nothing` if there is none.
+"""
+function _pane_find(backend::_RexBackend, name::String)
+    output = _rex__run(`rex block ls --json -s $(backend.session)`)
+
+    return isnothing(output) ? nothing : _rex__labeled(output, name)
+end
+
+"""
+    _pane_size(backend::_PaneBackend, id::String) -> Union{Nothing, Tuple{Int, Int}}
+
+Return the number of lines and columns of the pane with the identifier `id` in the
+`backend`, or `nothing` if the pane is not open.
+"""
+function _pane_size(::_RexBackend, id::String)
+    output = _rex__run(`rex block call -b $id size`)
+
+    return isnothing(output) ? nothing : _rex__size(output)
+end
+
+"""
+    _pane_refresh(backend::_PaneBackend, id::String) -> Nothing
+
+Make the pager of the pane with the identifier `id` in the `backend` load its content
+again.
+"""
+function _pane_refresh(::_RexBackend, id::String)
+    # The pager quits and is started again by the script of the pane.
+    _rex__run(`rex send-key -b $id q`)
+
+    return nothing
+end
+
+"""
+    _pane_close(backend::_PaneBackend, id::String) -> Nothing
+
+Close the pane with the identifier `id` in the `backend`.
+"""
+function _pane_close(::_RexBackend, id::String)
+    _rex__run(`rex block close $id`)
+
+    return nothing
+end
+
+"""
+    _rex__run(command::Cmd) -> Union{Nothing, String}
+
+Run the `command` of rex and return its output, or `nothing` if it failed.
+"""
+function _rex__run(command::Cmd)
+    buf = IOBuffer()
+
+    try
+        process = run(pipeline(ignorestatus(command); stdout = buf, stderr = devnull))
+        return success(process) ? String(take!(buf)) : nothing
+    catch
+        return nothing
+    end
+end
+
+"""
+    _rex__created(output::AbstractString) -> Union{Nothing, String}
+
+Return the identifier of the block created by rex from the JSON `output` of the command
+that created it, or `nothing` if there is none.
+"""
+function _rex__created(output::AbstractString)
+    found = match(r"\"block_ids\":\s*\[\s*\"([^\"]+)\"", output)
+
+    return isnothing(found) ? nothing : String(found[1])
+end
+
+"""
+    _rex__labeled(output::AbstractString, label::AbstractString) -> Union{Nothing, String}
+
+Return the identifier of the first block with the `label` in the JSON `output` of the
+command of rex that lists the blocks, or `nothing` if there is none.
+"""
+function _rex__labeled(output::AbstractString, label::AbstractString)
+    for object in eachmatch(r"\{[^{}]*\}", output)
+        id    = match(r"\"block_id\":\s*\"([^\"]+)\"", object.match)
+        found = match(r"\"label\":\s*\"([^\"]*)\"", object.match)
+
+        if !isnothing(id) && !isnothing(found) && found[1] == label
+            return String(id[1])
+        end
+    end
+
+    return nothing
+end
+
+"""
+    _rex__size(output::AbstractString) -> Union{Nothing, Tuple{Int, Int}}
+
+Return the number of lines and columns of a block from the JSON `output` of the command of
+rex that reports its size, or `nothing` if they are not there.
+"""
+function _rex__size(output::AbstractString)
+    columns = match(r"\"columns\":\s*(\d+)", output)
+    rows    = match(r"\"rows\":\s*(\d+)", output)
+
+    (isnothing(columns) || isnothing(rows)) && return nothing
+
+    return parse(Int, rows[1]), parse(Int, columns[1])
+end
+
+"""
+    _rex__best_side(output::AbstractString) -> Symbol
+
+Return the side in which a block is best split, from the JSON `output` of the command of
+rex that reports its size: `:left` if the block is wider than it is tall, in pixels, and
+`:above` otherwise. Without the size of the cells, they are taken as twice as tall as they
+are wide.
+"""
+function _rex__best_side(output::AbstractString)
+    size = _rex__size(output)
+
+    isnothing(size) && return :left
+
+    width  = match(r"\"cell_width_px\":\s*(\d+)", output)
+    height = match(r"\"cell_height_px\":\s*(\d+)", output)
+
+    cell_width  = isnothing(width) ? 1 : max(parse(Int, width[1]), 1)
+    cell_height = isnothing(height) ? 2 * cell_width : max(parse(Int, height[1]), 1)
+
+    return last(size) * cell_width >= first(size) * cell_height ? :left : :above
+end

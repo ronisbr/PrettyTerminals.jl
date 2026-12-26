@@ -1,0 +1,2 @@
+[90m1432.0 s[39m [33m[1mWarning[39m[22m Eclipse entry
+                 [90m└ t:[39m 1432.0

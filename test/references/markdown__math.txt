@@ -1,0 +1,15 @@
+The energy is E = mc², and it costs $5. Also α₁ and code $x$
+and $3.
+
+a² + b² = c²
+
+a/b
+
+╭─ julia ──╮
+│ x = "$y" │
+╰──────────╯
+
+• item with xᵢ:
+
+  ∑ᵢ₌₁ⁿ xᵢ
+• next $$ x^2 $$ item

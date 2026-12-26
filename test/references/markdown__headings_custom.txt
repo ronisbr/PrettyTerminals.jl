@@ -1,0 +1,13 @@
+One
+
+text
+
+Two
+━━━
+
+text
+
+Three
+─────
+
+A long heading that wraps

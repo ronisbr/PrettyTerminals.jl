@@ -1,0 +1,11 @@
+12:00:01.000 Error   Wheel saturation
+                     ├ wheel: 3
+                     ├ speed: 6000 rpm
+                     ├ multi:
+                     │   a
+                     │   b
+                     ├ el:
+                     │   ╭───╮
+                     │   │ x │
+                     │   ╰───╯
+                     └ @ Main sim.jl:12

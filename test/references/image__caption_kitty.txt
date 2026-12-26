@@ -1,0 +1,6 @@
+[90m┌────────────────┐[39m
+[90m│[39m_Ga=T,U=1,q=2,f=100,i=11492596,c=16,r=4,m=0;iVBORw0KGgoAAAANSUhEUgAAABAAAAAICAYAAADwdn+XAAACE0lEQVR4AQEIAvf9ADNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8AM2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/wAzZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/ADNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8AM2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/wAzZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/ADNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8AM2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/zNmmf8zZpn/M2aZ/07sGJBYJ7khAAAAAElFTkSuQmCC\[38;2;175;92;244m􎻮̅̅􎻮̅̍􎻮̅̎􎻮̅̐􎻮̅̒􎻮̅̽􎻮̅̾􎻮̅̿􎻮̅͆􎻮̅͊􎻮̅͋􎻮̅͌􎻮̅͐􎻮̅͑􎻮̅͒􎻮̅͗[39m[90m│[39m
+[90m│[39m[38;2;175;92;244m􎻮̍̅􎻮̍̍􎻮̍̎􎻮̍̐􎻮̍̒􎻮̍̽􎻮̍̾􎻮̍̿􎻮̍͆􎻮̍͊􎻮̍͋􎻮̍͌􎻮̍͐􎻮̍͑􎻮̍͒􎻮̍͗[39m[90m│[39m
+[90m│[39m[38;2;175;92;244m􎻮̎̅􎻮̎̍􎻮̎̎􎻮̎̐􎻮̎̒􎻮̎̽􎻮̎̾􎻮̎̿􎻮̎͆􎻮̎͊􎻮̎͋􎻮̎͌􎻮̎͐􎻮̎͑􎻮̎͒􎻮̎͗[39m[90m│[39m
+[90m│[39m[38;2;175;92;244m􎻮̐̅􎻮̐̍􎻮̐̎􎻮̐̐􎻮̐̒􎻮̐̽􎻮̐̾􎻮̐̿􎻮̐͆􎻮̐͊􎻮̐͋􎻮̐͌􎻮̐͐􎻮̐͑􎻮̐͒􎻮̐͗[39m[90m│[39m
+[90m└─────[39m [90m[3mBlue[39m[23m [90m─────┘[39m
