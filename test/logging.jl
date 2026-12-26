@@ -222,6 +222,75 @@ end
         end
     end
 
+    @testset "Measurements Kept in a Live Region" begin
+        io      = IOBuffer()
+        buffer  = PT.LogBuffer(50)
+        options = (; display_size = (24, 80), color = false, unicode = true)
+
+        # The width of the panel depends on the measurement of every record.
+        view() = PT.Panel(PT.LogView(buffer; width = PT.Fit(), height = PT.Fixed(4)))
+
+        PT.live(view; io, interactive = true, options...) do region
+            frame() = [String(l) for l in first(PT._live__frame(region))]
+            fresh() = split(chomp(pretty_terminal(String, view(); options...)), '\n')
+            records = region._measurements.records
+
+            # The frames are the same as those without anything kept, also while the
+            # longest records enter and leave the buffer.
+            for k in 1:400
+                text = k % 60 == 0 ? "A much longer record $k" : "Step $k"
+                push!(buffer, PT.LogRecord(:info, text, ["k" => k]))
+                k % 7 == 0 && @test frame() == fresh()
+            end
+
+            @test 50 <= length(records) <= 200
+
+            # Records that share the vector of pairs are not mixed up.
+            @test frame() == fresh()
+            pairs = last(collect(buffer)).pairs
+            count = length(records)
+
+            for text in ("a", "a record that is longer than all the others")
+                record = PT.LogRecord(:info, text)
+                push!(
+                    buffer,
+                    PT.LogRecord(
+                        record.content,
+                        record.layout,
+                        record.format,
+                        record.style,
+                        record.level,
+                        pairs,
+                        nothing,
+                        nothing,
+                    ),
+                )
+                @test frame() == fresh()
+            end
+
+            @test length(records) == count
+
+            # Elements can refer to data that changes; hence, they are always measured.
+            data = ["a"]
+            push!(
+                buffer, PT.LogRecord(:info, "", ["table" => PT.Table(reshape(data, 1, 1))])
+            )
+            @test frame() == fresh()
+            data[1] = "a cell that is much wider than any one of the other records"
+            @test frame() == fresh()
+
+            # Another theme discards what was measured with the previous one.
+            labels = [Logging.Info => "Information"]
+            theme  = PT.Theme(; log_format = PT.LogFormat(; level_labels = labels))
+
+            PT.with_theme(theme) do
+                @test frame() == fresh()
+            end
+
+            @test frame() == fresh()
+        end
+    end
+
     @testset "Progress Records" begin
         io     = IOBuffer()
         logger = PT.PrettyLogger(io; logger_options()...)

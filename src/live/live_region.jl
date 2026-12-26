@@ -7,6 +7,29 @@
 public LiveRegion, live, start_live, stop!, update!, set_view!, redraw!
 
 """
+    mutable struct _KeptMeasurements
+
+Measurements of the log records of a live region. They are kept between the frames, because
+a pane with many records would otherwise measure all of them in every frame.
+
+# Fields
+
+- `records::IdDict{Any, Any}`: Each record and its measurement, keyed by the vector with the
+    pairs of the record.
+- `num_used::Int`: Number of records measured since the last frame started.
+- `theme::Union{Nothing, Theme}`: Theme with which the records were measured.
+- `unicode::Bool`: Whether the records were measured with Unicode characters.
+"""
+mutable struct _KeptMeasurements
+    const records::IdDict{Any, Any}
+    num_used::Int
+    theme::Union{Nothing, Theme}
+    unicode::Bool
+end
+
+_KeptMeasurements() = _KeptMeasurements(IdDict{Any, Any}(), 0, nothing, false)
+
+"""
     mutable struct LiveRegion
 
 Area at the bottom of the terminal output that is redrawn in place. It is created by
@@ -70,6 +93,9 @@ mutable struct LiveRegion
     # region of their own, and those states.
     const _automatic::Bool
     const _states::Vector{Any}
+
+    # Measurements of the log records shown in the region.
+    const _measurements::_KeptMeasurements
 end
 
 function Base.show(io::IO, region::LiveRegion)
@@ -333,6 +359,9 @@ end
 # under more than one stream when the output is captured.
 const _LIVE_REGIONS = IdDict{Any, LiveRegion}()
 
+# Key of the measurements kept by a live region in the cache of a render context.
+const _KEPT_MEASUREMENTS = :prettyterminals_kept_measurements
+
 # Lock that protects `_LIVE_REGIONS`.
 const _LIVE_REGISTRY_LOCK = ReentrantLock()
 
@@ -404,6 +433,7 @@ function _live__start(
         nothing,
         automatic,
         Any[],
+        _KeptMeasurements(),
     )
 
     @lock _LIVE_REGISTRY_LOCK begin
@@ -518,6 +548,8 @@ function _live__frame(region::LiveRegion)
     el   = view isa Function ? view() : view
     isnothing(el) && return StyledLine[], ctx
 
+    _live__prepare_measurements!(region._measurements, ctx)
+
     # One line of the terminal is left for the cursor. The rest is the definite height
     # offered to the content, which matters to elements whose height is `Fill` or
     # `Fraction`.
@@ -531,6 +563,26 @@ function _live__frame(region::LiveRegion)
     end
 
     return lines, ctx
+end
+
+"""
+    _live__prepare_measurements!(kept::_KeptMeasurements, ctx::RenderContext) -> Nothing
+
+Make the measurements `kept` from the previous frames available in the context `ctx` of a new
+frame. They are discarded if the theme or the support of Unicode changed, or if most of them
+belong to records that are no longer shown.
+"""
+function _live__prepare_measurements!(kept::_KeptMeasurements, ctx::RenderContext)
+    is_valid = kept.theme === ctx.theme && kept.unicode == ctx.unicode
+    is_valid && length(kept.records) <= 2kept.num_used + 100 || empty!(kept.records)
+
+    kept.num_used = 0
+    kept.theme    = ctx.theme
+    kept.unicode  = ctx.unicode
+
+    ctx._cache[_KEPT_MEASUREMENTS] = kept
+
+    return nothing
 end
 
 """

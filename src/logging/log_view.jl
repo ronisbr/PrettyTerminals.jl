@@ -132,8 +132,12 @@ function measure_content(el::LogView, ctx::RenderContext)
     lo = 0
     hi = 0
 
+    # In a live region, the measurements of the previous frames are used.
+    kept = get(ctx._cache, _KEPT_MEASUREMENTS, nothing)::Union{Nothing, _KeptMeasurements}
+    isnothing(kept) || (kept.num_used += length(el.content))
+
     for record in el.content
-        m  = measure(record, ctx)
+        m  = isnothing(kept) ? measure(record, ctx) : _log_view__measure!(kept, record, ctx)
         lo = max(lo, m.minimum)
         hi = max(hi, m.maximum)
     end
@@ -158,4 +162,29 @@ function render_content(
     length(lines) > limit && (lines = lines[(end - limit + 1):end])
 
     return RenderedBlock(lines, max(width, 0))
+end
+
+############################################################################################
+#                                    Private Functions                                     #
+############################################################################################
+
+"""
+    _log_view__measure!(kept::_KeptMeasurements, record::LogRecord, ctx::RenderContext) -> Measurement
+
+Return the measurement of the `record`, taking it from `kept` or adding it there. The records
+with values other than text are always measured, because their elements can refer to data that
+changes.
+"""
+function _log_view__measure!(kept::_KeptMeasurements, record::LogRecord, ctx::RenderContext)
+    # NOTE: See `_log__kept_block` for the choice of the key.
+    entry = get(kept.records, record.pairs, nothing)
+
+    if entry isa Tuple{LogRecord, Measurement} && first(entry) === record
+        return last(entry)
+    end
+
+    m = measure(record, ctx)
+    _log__is_text(record) && (kept.records[record.pairs] = (record, m))
+
+    return m
 end
