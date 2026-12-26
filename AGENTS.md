@@ -2,7 +2,7 @@
 
 ## Package Structure
 
-- Treat `PrettyTerminals_DESIGN.md` as the specification. Its decision record (§3, `D1` onward) is binding; do not re-open a recorded decision, and do not settle a new design choice (a default, a public name, a file) without asking the author with concrete A/B/C options first, then record the answer there.
+- Treat `docs/DESIGN.md` as the specification. Its decision record (§3, `D1` onward) is binding; do not re-open a recorded decision, and do not settle a new design choice (a default, a public name, a file) without asking the author with concrete A/B/C options first, then record the answer there.
 - Treat `src/PrettyTerminals.jl` as the module entrypoint. Preserve its include order: `text/` first, then `types.jl`, `theme.jl`, `context.jl`, `render.jl`, `layout/`, `presets/borders.jl`, `elements/`, `live/`, `logging/`, `presets/themes.jl`, `pretty_terminal.jl`, `pane.jl`, `display.jl`, `show.jl`, and `precompile.jl` last. Inside `elements/`, `common.jl` and `stack_common.jl` are loaded before the other files, which are alphabetical.
 - Keep one file per element under `src/elements/`, holding the element struct, its `<Element>Format`, its `<Element>Style`, the built-in defaults, and the `measure_content` / `render_content` methods.
 - Keep all code that touches the annotated-string API or builds faces in `src/text/styled.jl` (and `src/text/ansi.jl` for parsing escape sequences). Elsewhere, create faces with `_face(; ...)`.

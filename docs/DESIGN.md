@@ -282,6 +282,7 @@ The decisions in §3 extend this to four orthogonal parts per element:
 | D187 | Definition of the format and style types | **Plain `@kwdef` types and small shared functions.** *Not implemented yet.* *Rejected:* an internal macro that generates the types and their methods, which is shorter but harder to read and to debug; no change. |
 | D188 | Names in the simplification of the code | **Private names may change, together with the tests that use them. A public name may be simplified only after the author approves that change, which is recorded as its own decision.** *Rejected:* changing only private names; changing no name. |
 | D189 | Region left open on a stream | **New method `stop!(io = stdout)`, which ends the live session that is open on a stream, whoever started it. The error about a second region tells the user to call it.** A `progress` loop that ends early (`break`, `return`, an error) leaves the region of the package (D42) open, because Julia does not tell the iterator that the loop ended. The unfinished bars are removed from the screen. *Rejected:* a region of the package that gives way to `live`; a block form `progress(f, itr)`; only explaining it in the documentation. |
+| D190 | Location of this document | **`docs/DESIGN.md`: with the documentation, but outside `docs/src/`, so that it is not part of the website.** Before, it was `PrettyTerminals_DESIGN.md` at the root. *Rejected:* `docs/src/dev/design.md`, published for contributors; `DESIGN.md` at the root. |
 
 ---
 
@@ -936,6 +937,7 @@ test/
   ...                      # One file per subject [D115].
   references/              # Expected outputs [D112].
 docs/
+  DESIGN.md                # This document [D190].
 AGENTS.md                  # [D116]
 LICENSE.txt                # [D113]
 ```
