@@ -121,15 +121,14 @@ struct HStack <: AbstractElement
 end
 
 function HStack(
-    children...;
+    @nospecialize(children...);
     layout::Union{Nothing, Layout} = nothing,
     format::Union{Nothing, HStackFormat} = nothing,
     style::HStackStyle = HStackStyle(),
     kwargs...,
 )
     lowered_layout, lowered_format = _lower_options(HStackFormat, layout, format, kwargs)
-    content = AbstractElement[element(c) for c in children]
-    return HStack(content, lowered_layout, lowered_format, style)
+    return HStack(_elements(children), lowered_layout, lowered_format, style)
 end
 
 function measure_content(el::HStack, ctx::RenderContext)

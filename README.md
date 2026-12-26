@@ -66,18 +66,24 @@ Long-running simulations can keep a live area on screen while logs scroll above 
 
 ```julia
 using Logging
+import PrettyTerminals as PT
 
+n   = 200
+t   = Ref(0.0)  # Simulation time [s].
 bar = PT.ProgressBar(; total = n, description = "Propagating")
 
-with_logger(PT.PrettyLogger(; time_source = () -> sim.t)) do
+with_logger(PT.PrettyLogger(; time_source = () -> t[])) do
     PT.live() do region
         PT.set_view!(region) do
-            PT.VStack(status_panel(sim), bar)
+            PT.VStack(PT.Panel("t = $(t[]) s"; title = "Status"), bar)
         end
 
         for k in 1:n
-            step!(sim)
-            k % 1000 == 0 && @info "Checkpoint" k
+            # Replace these two lines with a step of your simulation.
+            sleep(0.02)
+            t[] += 0.5
+
+            k % 50 == 0 && @info "Checkpoint" k
             PT.next!(bar)
         end
     end

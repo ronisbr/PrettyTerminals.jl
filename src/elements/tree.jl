@@ -49,8 +49,13 @@ struct TreeNode
 
     # == Constructors ======================================================================
 
-    function TreeNode(@nospecialize(label), children = TreeNode[])
-        nodes = TreeNode[c isa TreeNode ? c : TreeNode(c) for c in children]
+    function TreeNode(@nospecialize(label), @nospecialize(children = ()))
+        nodes = TreeNode[]
+
+        for c in children
+            push!(nodes, c isa TreeNode ? c : TreeNode(c))
+        end
+
         return new(element(label), nodes)
     end
 end

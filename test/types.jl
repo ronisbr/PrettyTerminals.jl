@@ -45,6 +45,7 @@
         @test PT.Layout(; gap = (; columns = 3)).gap == (; rows = 0, columns = 3)
         @test_throws ArgumentError PT.Layout(; gap = (1, 2))
         @test_throws ArgumentError PT.Layout(; gap = (; lines = 1))
+        @test_throws ArgumentError PT.Layout(; padding = (; top = 1, lines = 1))
         @test_throws ArgumentError PT.Layout(; gap = (; rows = -1))
 
         @test_throws ArgumentError PT.Layout(; alignment = :x)
@@ -53,6 +54,19 @@
         @test_throws ArgumentError PT.Layout(; min_width = 5, max_width = 2)
         @test_throws ArgumentError PT.Layout(; min_height = 5, max_height = 2)
         @test_throws ArgumentError PT.Layout(; gap = -1)
+
+        # A value of the wrong type is reported with the name of its keyword.
+        for (name, value) in (:width => 3, :min_height => 1.5, :alignment => "l")
+            err = try
+                PT.Layout(; (name => value,)...)
+            catch e
+                e
+            end
+
+            @test err isa TypeError
+            @test occursin("keyword argument $name", sprint(showerror, err))
+            @test_throws TypeError PT.Panel("x"; (name => value,)...)
+        end
 
         # The error must list the valid values.
         err = try

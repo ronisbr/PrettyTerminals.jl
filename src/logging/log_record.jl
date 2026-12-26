@@ -280,7 +280,7 @@ end
 function LogRecord(
     level::Union{LogLevel, Symbol},
     message::AbstractString,
-    pairs::Union{AbstractVector, Tuple, NamedTuple, AbstractDict} = ();
+    @nospecialize(pairs::Union{AbstractVector, Tuple, NamedTuple, AbstractDict} = ());
     time = nothing,
     source::Union{Nothing, AbstractString} = nothing,
     layout::Union{Nothing, Layout} = nothing,
@@ -289,11 +289,6 @@ function LogRecord(
     kwargs...,
 )
     lowered_layout, lowered_format = _lower_options(LogFormat, layout, format, kwargs)
-    entries = Pair{String, AbstractElement}[]
-
-    for (k, v) in (pairs isa NamedTuple ? Base.pairs(pairs) : pairs)
-        push!(entries, string(k) => _value_element(v))
-    end
 
     return LogRecord(
         _styled(message),
@@ -301,7 +296,7 @@ function LogRecord(
         lowered_format,
         style,
         _log__level(level),
-        entries,
+        _log__entries(pairs),
         time,
         isnothing(source) ? nothing : String(source),
     )
@@ -326,6 +321,21 @@ end
 ############################################################################################
 #                                    Private Functions                                     #
 ############################################################################################
+
+"""
+    _log__entries(data) -> Vector{Pair{String, AbstractElement}}
+
+Convert the keys of `data` to strings and its values to elements.
+"""
+function _log__entries(@nospecialize(data))
+    entries = Pair{String, AbstractElement}[]
+
+    for (k, v) in _pairs(data)
+        push!(entries, string(k) => _value_element(v))
+    end
+
+    return entries
+end
 
 """
     _log__level(level::Union{LogLevel, Symbol}) -> LogLevel

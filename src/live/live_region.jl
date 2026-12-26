@@ -143,8 +143,8 @@ function start_live(
     theme::Union{Nothing, Theme} = nothing,
 )
     return _live__start(
-        view;
         io,
+        view;
         transient,
         min_interval,
         auto_refresh,
@@ -292,40 +292,37 @@ function stop!(region::LiveRegion)
     isnothing(timer) || close(timer)
     _live__stop_capture!(region)
 
-    @lock region._lock begin
-        region._active || return nothing
-
-        buf = IOBuffer()
-
-        if region._interactive
-            if region._transient
-                _live__erase(buf, region)
-            else
-                _live__draw(region; full = true)
-            end
-
-            # Show the cursor again.
-            print(buf, "\e[?25h")
-        elseif !region._transient
-            # Streams without cursor movement receive only the final frame.
-            lines, ctx = _live__frame(region)
-
-            for l in lines
-                _write_line(buf, l, ctx.color)
-                print(buf, '\n')
-            end
-        end
-
-        region._active = false
-        empty!(region._frame)
-        empty!(region._widths)
-        write(region._io, take!(buf))
-        flush(region._io)
+    # The view can fail when the last frame is drawn. The region must be released anyway;
+    # otherwise, the cursor would stay hidden and no other region could use the stream.
+    try
+        @lock region._lock _live__finish!(region)
+    finally
+        _live__unregister!(region)
     end
 
-    _live__unregister!(region)
-
     return nothing
+end
+
+"""
+    stop!(io::IO = stdout) -> Nothing
+
+End the live session that is open on the stream `io`, whoever started it. Use it to close a
+region that was left behind, e.g. by a loop with [`progress`](@ref) that ended early. The
+bars and spinners that were shown without a region of the user are removed from the screen.
+Nothing happens if no region is open on `io`.
+"""
+function stop!(@nospecialize(io::IO = stdout))
+    region = _live__active_region(io)
+    isnothing(region) && return nothing
+
+    # The states in a region owned by the package can still be running. They must forget the
+    # region; otherwise, they would write to the stream when they finish.
+    @lock region._lock begin
+        foreach(state -> state._region = nothing, region._states)
+        empty!(region._states)
+    end
+
+    return stop!(region)
 end
 
 ############################################################################################
@@ -345,14 +342,14 @@ const _LIVE_REGISTRY_LOCK = ReentrantLock()
 Return the stream that identifies `io` in the registry of live regions, which is the
 stream itself without `IOContext` wrappers.
 """
-_live__key(io::IO) = io isa IOContext ? _live__key(io.io) : io
+_live__key(@nospecialize(io::IO)) = io isa IOContext ? _live__key(io.io) : io
 
 """
     _live__active_region(io::IO) -> Union{Nothing, LiveRegion}
 
 Return the live region that is active on `io`, or `nothing` if there is none.
 """
-function _live__active_region(io::IO)
+function _live__active_region(@nospecialize(io::IO))
     # NOTE: This function is called for every output; hence, the registry is checked
     # without the lock first. An empty registry is by far the most common case.
     isempty(_LIVE_REGIONS) && return nothing
@@ -361,15 +358,15 @@ function _live__active_region(io::IO)
 end
 
 """
-    _live__start(view; automatic::Bool, kwargs...) -> LiveRegion
+    _live__start(io::IO, view; automatic::Bool, kwargs...) -> LiveRegion
 
-Create, register, and draw a live region. The keywords are those of
-[`start_live`](@ref), plus `automatic`, which tells whether the region is owned by the
-package to show progress states.
+Create, register, and draw a live region on `io` that shows `view`. The other keywords are
+those of [`start_live`](@ref); `automatic` tells whether the region is owned by the package
+to show progress states.
 """
 function _live__start(
+    @nospecialize(io::IO),
     @nospecialize(view);
-    io::IO,
     transient::Bool,
     min_interval::Real,
     auto_refresh::Bool,
@@ -415,23 +412,74 @@ function _live__start(
         haskey(_LIVE_REGIONS, key) && throw(
             ArgumentError(
                 "There is already a live region on this stream. Compose everything " *
-                "that must be shown in the view of a single region.",
+                "that must be shown in the view of a single region. If the open region " *
+                "was left behind, e.g. by a `progress` loop that ended early, close it " *
+                "with `PrettyTerminals.stop!(io)`, in which `io` defaults to `stdout`.",
             ),
         )
 
         _LIVE_REGIONS[key] = region
     end
 
-    if region._interactive
-        # Hide the cursor for the duration of the session.
-        write(io, "\e[?25l")
-        redraw!(region; force = true)
+    try
+        if region._interactive
+            # Hide the cursor for the duration of the session.
+            write(io, "\e[?25l")
+            redraw!(region; force = true)
+        end
+
+        capture_output && _live__start_capture!(region)
+        auto_refresh && _live__start_timer!(region, refresh_rate)
+    catch
+        # The caller never receives this region; hence, it must be released here, without
+        # the view that failed.
+        region._view = nothing
+        stop!(region)
+        rethrow()
     end
 
-    capture_output && _live__start_capture!(region)
-    auto_refresh && _live__start_timer!(region, refresh_rate)
-
     return region
+end
+
+"""
+    _live__finish!(region::LiveRegion) -> Nothing
+
+Draw the last frame of the `region`, show the cursor again, and mark the region as inactive,
+which also happens if its view fails. The lock of the region must be held.
+"""
+function _live__finish!(region::LiveRegion)
+    region._active || return nothing
+
+    buf = IOBuffer()
+
+    try
+        if region._interactive
+            if region._transient
+                _live__erase(buf, region)
+            else
+                _live__draw(region; full = true)
+            end
+        elseif !region._transient
+            # Streams without cursor movement receive only the final frame.
+            lines, ctx = _live__frame(region)
+
+            for l in lines
+                _write_line(buf, l, ctx.color)
+                print(buf, '\n')
+            end
+        end
+    finally
+        # Show the cursor again.
+        region._interactive && print(buf, "\e[?25h")
+
+        region._active = false
+        empty!(region._frame)
+        empty!(region._widths)
+        write(region._io, take!(buf))
+        flush(region._io)
+    end
+
+    return nothing
 end
 
 """
@@ -740,6 +788,10 @@ Show the cursor again on every stream with an active live region. It runs when J
 exits, so that a session that was never stopped does not leave the cursor hidden.
 """
 function _live__restore_all()
+    # Almost every session ends without a live region, and this function must not delay the
+    # exit.
+    isempty(_LIVE_REGIONS) && return nothing
+
     for region in unique(collect(values(_LIVE_REGIONS)))
         try
             region._interactive && region._active && write(region._io, "\e[?25h")

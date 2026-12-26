@@ -565,6 +565,9 @@ is started at the first iteration and finished at the last. The keywords are tho
 The bar is the field `bar` of the returned object, so that it can be placed in the view of
 a live region.
 
+If the loop ends early, e.g. with `break` or an error, the bar is not finished and stays on
+screen. Call [`stop!`](@ref) without arguments to remove it.
+
 # Keywords
 
 - `bar::Union{Nothing, ProgressBar}`: Existing bar to advance instead of creating one. It
@@ -767,8 +770,8 @@ function _progress__attach!(bar::ProgressBar, animated::Bool)
 
         if isnothing(current)
             current = _live__start(
+                bar.io,
                 nothing;
-                io = bar.io,
                 transient = true,
                 min_interval = 0.1,
                 auto_refresh = false,

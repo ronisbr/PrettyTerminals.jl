@@ -57,7 +57,7 @@ str = pretty_terminal(String, PT.Rule("Orbit"); display_size = (24, 40), color =
 ```
 """
 function pretty_terminal(
-    io::IO,
+    @nospecialize(io::IO),
     @nospecialize(el);
     display_size::Union{Nothing, Tuple{Integer, Integer}} = nothing,
     color::Union{Nothing, Bool, Symbol} = nothing,
@@ -65,6 +65,9 @@ function pretty_terminal(
     theme::Union{Nothing, Theme} = nothing,
     graphics::Union{Nothing, Symbol} = nothing,
 )
+    # NOTE: `@nospecialize` lets the code that is precompiled with a buffer be used with any
+    # other stream, such as a terminal, which cannot be used during the precompilation. The
+    # stream is accessed only a few times for each output; hence, this has no cost.
     region = _live__active_region(io)
 
     if isnothing(region)
@@ -106,7 +109,7 @@ Print a compact one-line summary of the element `el` to `io`, such as
 `Panel(TextBlock("Hello"))`. Use `display`, `print`, or [`pretty_terminal`](@ref) to
 render the element.
 """
-function Base.show(io::IO, @nospecialize(el::AbstractElement))
+function Base.show(@nospecialize(io::IO), @nospecialize(el::AbstractElement))
     print(io, nameof(typeof(el)), "(")
     _show_compact_content(io, el.content)
     print(io, ")")
@@ -119,7 +122,9 @@ end
 Render the element `el` to `io`, taking the display size and the color support from the
 properties of `io`. This is what `display` calls.
 """
-function Base.show(io::IO, ::MIME"text/plain", @nospecialize(el::AbstractElement))
+function Base.show(
+    @nospecialize(io::IO), ::MIME"text/plain", @nospecialize(el::AbstractElement)
+)
     _print_element(io, el, RenderContext(io); trailing_newline = false)
     return nothing
 end
@@ -130,7 +135,7 @@ end
 Render the element `el` to `io` without a trailing line break, taking the display size and
 the color support from the properties of `io`.
 """
-function Base.print(io::IO, @nospecialize(el::AbstractElement))
+function Base.print(@nospecialize(io::IO), @nospecialize(el::AbstractElement))
     _print_element(io, el, RenderContext(io); trailing_newline = false)
     return nothing
 end
@@ -188,7 +193,7 @@ Render the element `el` with the context `ctx` and write it to `io`.
     (**Default**: `true`)
 """
 function _print_element(
-    io::IO,
+    @nospecialize(io::IO),
     @nospecialize(el::AbstractElement),
     ctx::RenderContext;
     trailing_newline::Bool = true,

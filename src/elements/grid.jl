@@ -58,13 +58,18 @@ struct Grid <: AbstractElement
 end
 
 function Grid(
-    children::AbstractMatrix;
+    @nospecialize(children::AbstractMatrix);
     columns::Union{Nothing, AbstractVector{<:AbstractSize}} = nothing,
     layout::Union{Nothing, Layout} = nothing,
     kwargs...,
 )
     lowered_layout, _ = _lower_options(Nothing, layout, nothing, kwargs)
-    content = AbstractElement[element(c) for c in children]
+    content = Matrix{AbstractElement}(undef, size(children))
+
+    for (i, c) in enumerate(children)
+        content[i] = element(c)
+    end
+
     ncols = size(content, 2)
 
     !isnothing(columns) &&

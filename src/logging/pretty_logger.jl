@@ -98,7 +98,7 @@ struct PrettyLogger <: Logging.AbstractLogger
 end
 
 function PrettyLogger(
-    io::IO = stdout;
+    @nospecialize(io::IO = stdout);
     min_level::LogLevel = Logging.Info,
     format::LogFormat = LogFormat(),
     style::LogStyle = LogStyle(),

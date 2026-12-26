@@ -129,22 +129,14 @@ struct List <: AbstractElement
 end
 
 function List(
-    items::Union{AbstractVector, Tuple};
+    @nospecialize(items::Union{AbstractVector, Tuple});
     layout::Union{Nothing, Layout} = nothing,
     format::Union{Nothing, ListFormat} = nothing,
     style::ListStyle = ListStyle(),
     kwargs...,
 )
     lowered_layout, lowered_format = _lower_options(ListFormat, layout, format, kwargs)
-    content = AbstractElement[]
-
-    for item in items
-        if item isa AbstractVector
-            push!(content, List(item; format = lowered_format, style))
-        else
-            push!(content, element(item))
-        end
-    end
+    content = _list__content(items, lowered_format, style)
 
     return List(content, lowered_layout, lowered_format, style, "")
 end
@@ -218,6 +210,22 @@ end
 ############################################################################################
 #                                    Private Functions                                     #
 ############################################################################################
+
+"""
+    _list__content(items, format::ListFormat, style::ListStyle) -> Vector{AbstractElement}
+
+Convert the `items` to elements. An item that is a vector becomes a nested list with the
+same `format` and `style`.
+"""
+function _list__content(@nospecialize(items), format::ListFormat, style::ListStyle)
+    content = AbstractElement[]
+
+    for item in items
+        push!(content, item isa AbstractVector ? List(item; format, style) : element(item))
+    end
+
+    return content
+end
 
 """
     _list__markers(el::List, fmt::ListFormat, ctx::RenderContext) -> Vector{String}

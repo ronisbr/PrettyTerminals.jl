@@ -120,15 +120,14 @@ struct VStack <: AbstractElement
 end
 
 function VStack(
-    children...;
+    @nospecialize(children...);
     layout::Union{Nothing, Layout} = nothing,
     format::Union{Nothing, VStackFormat} = nothing,
     style::VStackStyle = VStackStyle(),
     kwargs...,
 )
     lowered_layout, lowered_format = _lower_options(VStackFormat, layout, format, kwargs)
-    content = AbstractElement[element(c) for c in children]
-    return VStack(content, lowered_layout, lowered_format, style)
+    return VStack(_elements(children), lowered_layout, lowered_format, style)
 end
 
 function measure_content(el::VStack, ctx::RenderContext)

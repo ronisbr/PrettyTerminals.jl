@@ -73,6 +73,30 @@
         @test occursin("100%", output)
         @test isempty(PT._LIVE_REGIONS)
 
+        # A loop that ends early leaves the region open, which `stop!` closes.
+        for _ in PT.progress(1:3; description = "Early", io)
+            break
+        end
+
+        @test length(PT._LIVE_REGIONS) == 1
+        PT.stop!(io)
+        @test isempty(PT._LIVE_REGIONS)
+        @test isempty(take!(io))
+
+        # A bar that is still running when its region is closed goes on without being shown,
+        # and it does not write to a region that is opened later.
+        bar = PT.start!(PT.ProgressBar(; total = 2, description = "Lost", io))
+        PT.stop!(io)
+        PT.next!(bar)
+
+        PT.live("a"; io, transient = true) do region
+            PT.finish!(bar)
+        end
+
+        @test PT.element(bar).content.done
+        @test isempty(PT._LIVE_REGIONS)
+        @test isempty(take!(io))
+
         # The final line keeps the bar as long as it is while running; it does not fill
         # the terminal. It is shorter only because the remaining time is no longer shown.
         cells = line -> count(c -> c in ('━', '╺'), line)

@@ -44,8 +44,8 @@ end
 #                                    Private Functions                                     #
 ############################################################################################
 
-# Names of the layout fields, which are accepted as flat keywords by every element.
-const _LAYOUT_FIELDS = fieldnames(Layout)
+# Layout of the elements that do not set any field of it.
+const _DEFAULT_LAYOUT = Layout()
 
 """
     _lower_options(::Type{F}, layout, format, kwargs) where {F} -> Layout, Union{Nothing, F}
@@ -62,56 +62,141 @@ the flat keywords, each of which must be a field of `Layout` or of the format ty
 - `ArgumentError`: If a keyword is unknown, or if a canonical object is given together
     with flat keywords for the same part.
 """
-function _lower_options(::Type{F}, layout, format, kwargs) where {F}
-    format_fields = F === Nothing ? () : fieldnames(F)
-    layout_kwargs = Pair{Symbol, Any}[]
-    format_kwargs = Pair{Symbol, Any}[]
+Base.@nospecializeinfer function _lower_options(
+    ::Type{F},
+    @nospecialize(layout),
+    @nospecialize(format),
+    @nospecialize(kwargs::Base.Pairs),
+) where {F}
+    # NOTE: The type of `kwargs` contains the names and the types of the keywords. This
+    # function is compiled once for each format instead of once for each combination of
+    # keywords; hence, it must only read them in ways that do not depend on that type.
+    keywords = values(kwargs)
+    names    = Symbol[fieldname(typeof(keywords), i) for i in 1:nfields(keywords)]
 
-    for (k, v) in kwargs
-        if k in _LAYOUT_FIELDS
-            push!(layout_kwargs, k => v)
-        elseif k in format_fields
-            push!(format_kwargs, k => v)
+    for k in names
+        (hasfield(Layout, k) || hasfield(F, k)) && continue
+
+        fields = (fieldnames(Layout)..., fieldnames(F)...)
+        throw(
+            ArgumentError(
+                "Unknown keyword `$k`. The valid layout and format keywords are: " *
+                "$(join(("`$f`" for f in fields), ", ")).",
+            ),
+        )
+    end
+
+    lowered_layout = _lower_part(
+        _DEFAULT_LAYOUT, layout, names, keywords, "layout", "`Layout`"
+    )
+    F === Nothing && return lowered_layout, nothing
+
+    return lowered_layout, _lower_part(F(), format, names, keywords, "format", "format")
+end
+
+"""
+    _lower_part(
+        default::T,
+        object,
+        names::Vector{Symbol},
+        keywords::NamedTuple,
+        name::String,
+        label::String,
+    ) where {T} -> T
+
+Return the canonical `object` of type `T` or, if it is `nothing`, the object `default` with
+the fields given in `keywords`. The `names` of the keywords can include fields of the other
+part, which are ignored. Giving both is an error, which calls the keyword of the object
+`name` and the object itself `label`.
+"""
+Base.@nospecializeinfer function _lower_part(
+    default::T,
+    @nospecialize(object),
+    names::Vector{Symbol},
+    @nospecialize(keywords::NamedTuple),
+    name::String,
+    label::String,
+) where {T}
+    if !any(k -> hasfield(T, k), names)
+        return isnothing(object) ? default : object::T
+    end
+
+    if !isnothing(object)
+        given = join(("`$k`" for k in names if hasfield(T, k)), ", ")
+        throw(
+            ArgumentError(
+                "The keyword `$name` cannot be combined with flat $name keywords " *
+                "($given). Set these fields in the $label object instead.",
+            ),
+        )
+    end
+
+    fields = Any[getfield(default, i) for i in 1:fieldcount(T)]
+
+    for (i, k) in enumerate(names)
+        hasfield(T, k) && (fields[Base.fieldindex(T, k)] = getfield(keywords, i))
+    end
+
+    # The positional constructor is compiled only once, unlike the keyword constructor,
+    # which is compiled for each combination of keywords.
+    return T(fields...)::T
+end
+
+"""
+    _pairs(data::Union{AbstractVector, Tuple, NamedTuple, AbstractDict}) -> Vector{Pair{Any, Any}}
+
+Return the keys and the values of `data`: the fields of a named tuple, the entries of a
+dictionary, or the pairs of a collection.
+"""
+Base.@nospecializeinfer function _pairs(
+    @nospecialize(data::Union{AbstractVector, Tuple, NamedTuple, AbstractDict})
+)
+    # NOTE: The type of a pair contains the types of its key and value; hence, the fields
+    # are read directly, which needs no compilation for each type of data.
+    pairs = Pair{Any, Any}[]
+
+    if data isa NamedTuple
+        for i in 1:nfields(data)
+            push!(pairs, Pair{Any, Any}(fieldname(typeof(data), i), getfield(data, i)))
+        end
+
+        return pairs
+    end
+
+    for item in data
+        if item isa Pair
+            push!(pairs, Pair{Any, Any}(getfield(item, 1), getfield(item, 2)))
         else
-            valid = join(("`$f`" for f in (_LAYOUT_FIELDS..., format_fields...)), ", ")
-            throw(
-                ArgumentError(
-                    "Unknown keyword `$k`. The valid layout and format keywords are: " *
-                    "$valid.",
-                ),
-            )
+            k, v = item
+            push!(pairs, Pair{Any, Any}(k, v))
         end
     end
 
-    if !isnothing(layout) && !isempty(layout_kwargs)
-        given = join(("`$(first(p))`" for p in layout_kwargs), ", ")
-        throw(
-            ArgumentError(
-                "The keyword `layout` cannot be combined with flat layout keywords " *
-                "($given). Set these fields in the `Layout` object instead.",
-            ),
-        )
+    return pairs
+end
+
+"""
+    _label(x) -> StyledLine
+
+Return the first line of the text that represents the key `x`.
+"""
+function _label(@nospecialize(x))
+    return first(_split_lines(x isa AbstractString ? _styled(x) : _styled(string(x))))
+end
+
+"""
+    _elements(items::Tuple) -> Vector{AbstractElement}
+
+Convert each one of the `items` with [`element`](@ref).
+"""
+Base.@nospecializeinfer function _elements(@nospecialize(items::Tuple))
+    content = AbstractElement[]
+
+    for i in 1:nfields(items)
+        push!(content, element(getfield(items, i)))
     end
 
-    if !isnothing(format) && !isempty(format_kwargs)
-        given = join(("`$(first(p))`" for p in format_kwargs), ", ")
-        throw(
-            ArgumentError(
-                "The keyword `format` cannot be combined with flat format keywords " *
-                "($given). Set these fields in the format object instead.",
-            ),
-        )
-    end
-
-    lowered_layout = isnothing(layout) ? Layout(; layout_kwargs...) : layout::Layout
-
-    if F === Nothing
-        isnothing(format) ||
-            throw(ArgumentError("This element has no format; `format` must be `nothing`."))
-        return lowered_layout, nothing
-    end
-
-    return lowered_layout, isnothing(format) ? F(; format_kwargs...) : format::F
+    return content
 end
 
 """

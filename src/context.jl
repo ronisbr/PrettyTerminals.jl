@@ -90,7 +90,7 @@ struct RenderContext
 end
 
 function RenderContext(
-    io::IO;
+    @nospecialize(io::IO);
     display_size::Union{Nothing, Tuple{Integer, Integer}} = nothing,
     color::Union{Nothing, Bool, Symbol} = nothing,
     unicode::Union{Nothing, Bool} = nothing,
@@ -157,7 +157,7 @@ _ellipsis(ctx::RenderContext) = ctx.unicode ? "…" : "..."
 Return the color depth for `io` given the user request `color`, detecting what was not
 specified.
 """
-function _context__color(io::IO, color::Union{Nothing, Bool, Symbol})
+function _context__color(@nospecialize(io::IO), color::Union{Nothing, Bool, Symbol})
     color isa Symbol && return color
     color === false && return :none
     color === true && return _context__detect_color_depth()
@@ -232,7 +232,7 @@ end
 Return whether `io` is a terminal in which the cursor can be moved. Dumb terminals and
 continuous-integration environments are not interactive.
 """
-function _context__detect_interactive(io::IO)
+function _context__detect_interactive(@nospecialize(io::IO))
     raw = io isa IOContext ? io.io : io
     raw isa Base.TTY || return false
     get(ENV, "TERM", "") == "dumb" && return false

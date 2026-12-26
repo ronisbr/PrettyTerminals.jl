@@ -23,6 +23,10 @@ end
 ⠹ Propagating ━━━━━━━━━━━━━━━━━━━━━╺━━━━━━━━━━━━━━━  58% 00:12 ETA 00:09
 ```
 
+Julia does not tell the iterable that a loop ended early, e.g. with `break`, `return`, or
+an error. The bar then stays on screen, and no other live region can be started on the
+stream. Call `PT.stop!()` to remove it.
+
 ## Bars and spinners
 
 [`ProgressBar`](@ref) is the mutable state behind a bar. It is advanced with

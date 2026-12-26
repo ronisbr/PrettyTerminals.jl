@@ -188,17 +188,15 @@ Convert `x` to [`Insets`](@ref). A named tuple may contain any of the keys `top`
 """
 _insets(x::Insets) = x
 
-function _insets(x::NamedTuple)
-    valid = (:top, :right, :bottom, :left)
+Base.@nospecializeinfer function _insets(@nospecialize(x::NamedTuple))
+    _check_keys("insets", x, (:top, :right, :bottom, :left))
 
-    all(k -> k in valid, keys(x)) || throw(
-        ArgumentError(
-            "Invalid keys $(setdiff(keys(x), valid)) for insets. The valid keys are: " *
-            "top, right, bottom, left.",
-        ),
+    return Insets(;
+        top    = _checked(Integer, :top, _field(x, :top)),
+        right  = _checked(Integer, :right, _field(x, :right)),
+        bottom = _checked(Integer, :bottom, _field(x, :bottom)),
+        left   = _checked(Integer, :left, _field(x, :left)),
     )
-
-    return Insets(; x...)
 end
 
 function _insets(@nospecialize(x))
@@ -272,60 +270,72 @@ excluded. Hence, `width = Fixed(40)` occupies exactly 40 columns plus the margin
 Layout(; width = Fixed(40), padding = (; left = 1, right = 1), alignment = :c)
 ```
 """
-struct Layout
-    width::Union{Nothing, AbstractSize}
-    height::Union{Nothing, AbstractSize}
-    min_width::Int
-    max_width::Int
-    min_height::Int
-    max_height::Int
-    padding::Insets
-    margin::Insets
-    alignment::Symbol
-    vertical_alignment::Symbol
-    gap::@NamedTuple{rows::Int, columns::Int}
-    overflow::Union{Nothing, Symbol}
+@kwdef struct Layout
+    width::Union{Nothing, AbstractSize}       = nothing
+    height::Union{Nothing, AbstractSize}      = nothing
+    min_width::Int                            = 0
+    max_width::Int                            = typemax(Int)
+    min_height::Int                           = 0
+    max_height::Int                           = typemax(Int)
+    padding::Insets                           = Insets()
+    margin::Insets                            = Insets()
+    alignment::Symbol                         = :l
+    vertical_alignment::Symbol                = :t
+    gap::@NamedTuple{rows::Int, columns::Int} = (; rows = 0, columns = 0)
+    overflow::Union{Nothing, Symbol}          = nothing
 
     # == Constructors ======================================================================
 
-    function Layout(;
-        width::Union{Nothing, AbstractSize} = nothing,
-        height::Union{Nothing, AbstractSize} = nothing,
-        min_width::Integer = 0,
-        max_width::Integer = typemax(Int),
-        min_height::Integer = 0,
-        max_height::Integer = typemax(Int),
-        padding = Insets(),
-        margin = Insets(),
-        alignment::Symbol = :l,
-        vertical_alignment::Symbol = :t,
-        gap = 0,
-        overflow::Union{Nothing, Symbol} = nothing,
+    # NOTE: `@nospecialize` compiles this constructor only once, and not for each
+    # combination of keywords.
+    function Layout(
+        @nospecialize(width),
+        @nospecialize(height),
+        @nospecialize(min_width),
+        @nospecialize(max_width),
+        @nospecialize(min_height),
+        @nospecialize(max_height),
+        @nospecialize(padding),
+        @nospecialize(margin),
+        @nospecialize(alignment),
+        @nospecialize(vertical_alignment),
+        @nospecialize(gap),
+        @nospecialize(overflow),
     )
-        _check_symbol(:alignment, alignment, _HORIZONTAL_ALIGNMENTS)
-        _check_symbol(:vertical_alignment, vertical_alignment, _VERTICAL_ALIGNMENTS)
-        _check_symbol(:overflow, overflow, _OVERFLOWS)
+        w = _checked(Union{Nothing, AbstractSize}, :width, width)
+        h = _checked(Union{Nothing, AbstractSize}, :height, height)
+        min_w = _checked(Integer, :min_width, min_width)
+        max_w = _checked(Integer, :max_width, max_width)
+        min_h = _checked(Integer, :min_height, min_height)
+        max_h = _checked(Integer, :max_height, max_height)
+        halig = _checked(Symbol, :alignment, alignment)
+        valig = _checked(Symbol, :vertical_alignment, vertical_alignment)
+        over = _checked(Union{Nothing, Symbol}, :overflow, overflow)
 
-        (min_width < 0 || min_height < 0) &&
+        _check_symbol(:alignment, halig, _HORIZONTAL_ALIGNMENTS)
+        _check_symbol(:vertical_alignment, valig, _VERTICAL_ALIGNMENTS)
+        _check_symbol(:overflow, over, _OVERFLOWS)
+
+        (min_w < 0 || min_h < 0) &&
             throw(ArgumentError("The minimum width and height must not be negative."))
-        min_width > max_width &&
+        min_w > max_w &&
             throw(ArgumentError("`min_width` must not be greater than `max_width`."))
-        min_height > max_height &&
+        min_h > max_h &&
             throw(ArgumentError("`min_height` must not be greater than `max_height`."))
 
         return new(
-            width,
-            height,
-            min_width,
-            max_width,
-            min_height,
-            max_height,
-            _insets(padding),
-            _insets(margin),
-            alignment,
-            vertical_alignment,
-            _gap(gap),
-            overflow,
+            w,
+            h,
+            min_w,
+            max_w,
+            min_h,
+            max_h,
+            padding isa Insets ? padding : _insets(padding)::Insets,
+            margin isa Insets ? margin : _insets(margin)::Insets,
+            halig,
+            valig,
+            _gap(gap)::@NamedTuple{rows::Int, columns::Int},
+            over,
         )
     end
 end
@@ -337,25 +347,20 @@ Convert `x` to the gap of a layout. An integer sets both directions; a named tup
 contain any of the keys `rows` and `columns`. Any other input is rejected, as are negative
 values.
 """
-function _gap(x::Integer)
-    x < 0 && throw(ArgumentError("The gap must not be negative."))
-    return (; rows = Int(x), columns = Int(x))
+function _gap(x::@NamedTuple{rows::Int, columns::Int})
+    min(x.rows, x.columns) < 0 && throw(ArgumentError("The gap must not be negative."))
+    return x
 end
 
-function _gap(x::NamedTuple)
-    all(k -> k in (:rows, :columns), keys(x)) || throw(
-        ArgumentError(
-            "Invalid keys $(setdiff(keys(x), (:rows, :columns))) for the gap. The valid " *
-            "keys are: rows, columns.",
-        ),
-    )
+_gap(x::Integer) = _gap((; rows = Int(x), columns = Int(x)))
 
-    rows    = Int(get(x, :rows, 0))
-    columns = Int(get(x, :columns, 0))
+Base.@nospecializeinfer function _gap(@nospecialize(x::NamedTuple))
+    _check_keys("the gap", x, (:rows, :columns))
 
-    (rows < 0 || columns < 0) && throw(ArgumentError("The gap must not be negative."))
+    rows    = Int(_field(x, :rows))::Int
+    columns = Int(_field(x, :columns))::Int
 
-    return (; rows, columns)
+    return _gap((; rows, columns))
 end
 
 function _gap(@nospecialize(x))
@@ -453,6 +458,56 @@ end
 const _HORIZONTAL_ALIGNMENTS = (:l, :c, :r)
 const _VERTICAL_ALIGNMENTS   = (:t, :m, :b)
 const _OVERFLOWS             = (:wrap, :crop, :ellipsis)
+
+"""
+    _checked(::Type{T}, name::Symbol, value) where {T} -> T
+
+Return the `value` of the keyword `name`, or throw a `TypeError` if it is not of type `T`.
+Integers are returned as `Int`.
+"""
+@inline function _checked(::Type{T}, name::Symbol, @nospecialize(value)) where {T}
+    value isa T || throw(TypeError(Symbol("keyword argument"), name, T, value))
+    return value
+end
+
+@inline function _checked(::Type{Integer}, name::Symbol, @nospecialize(value))
+    value isa Int && return value
+    value isa Integer && return Int(value)::Int
+    return throw(TypeError(Symbol("keyword argument"), name, Integer, value))
+end
+
+"""
+    _check_keys(name::String, x::NamedTuple, valid::Tuple{Vararg{Symbol}}) -> Nothing
+
+Throw an `ArgumentError` if the named tuple `x`, which sets what is called `name`, has a key
+that is not in `valid`.
+"""
+function _check_keys(
+    name::String, @nospecialize(x::NamedTuple), valid::Tuple{Vararg{Symbol}}
+)
+    invalid = Symbol[]
+
+    for i in 1:nfields(x)
+        key = fieldname(typeof(x), i)
+        key in valid || push!(invalid, key)
+    end
+
+    isempty(invalid) && return nothing
+
+    return throw(
+        ArgumentError(
+            "Invalid keys $invalid for $name. The valid keys are: $(join(valid, ", "))."
+        ),
+    )
+end
+
+"""
+    _field(x::NamedTuple, name::Symbol) -> Any
+
+Return the field `name` of `x`, or 0 if it does not have one.
+"""
+_field(@nospecialize(x::NamedTuple), name::Symbol) =
+    isdefined(x, name) ? getfield(x, name) : 0
 
 """
     _check_symbol(name::Symbol, value::Union{Nothing, Symbol}, valid) -> Nothing

@@ -133,7 +133,7 @@ struct Bar <: AbstractElement
 end
 
 function Bar(
-    data::Union{AbstractVector, Tuple, NamedTuple, AbstractDict};
+    @nospecialize(data::Union{AbstractVector, Tuple, NamedTuple, AbstractDict});
     maximum::Union{Nothing, Real} = nothing,
     layout::Union{Nothing, Layout} = nothing,
     format::Union{Nothing, BarFormat} = nothing,
@@ -141,16 +141,7 @@ function Bar(
     kwargs...,
 )
     lowered_layout, lowered_format = _lower_options(BarFormat, layout, format, kwargs)
-    content = Pair{StyledLine, Float64}[]
-    values = String[]
-
-    for (k, v) in (data isa NamedTuple ? pairs(data) : data)
-        v isa Real ||
-            throw(ArgumentError("The values of a bar chart must be real numbers."))
-        label = k isa AbstractString ? _styled(k) : _styled(string(k))
-        push!(content, first(_split_lines(label)) => Float64(v))
-        push!(values, sprint(print, v; context = :compact => true))
-    end
+    content, values = _bar__content(data)
 
     return Bar(
         content,
@@ -201,6 +192,25 @@ end
 ############################################################################################
 #                                    Private Functions                                     #
 ############################################################################################
+
+"""
+    _bar__content(data) -> Vector{Pair{StyledLine, Float64}}, Vector{String}
+
+Return the labels of `data` with their values, and the values as they are written.
+"""
+function _bar__content(@nospecialize(data))
+    content = Pair{StyledLine, Float64}[]
+    values  = String[]
+
+    for (k, v) in _pairs(data)
+        v isa Real ||
+            throw(ArgumentError("The values of a bar chart must be real numbers."))
+        push!(content, _label(k) => Float64(v))
+        push!(values, sprint(print, v; context = :compact => true))
+    end
+
+    return content, values
+end
 
 """
     _fractional_bar(ratio::Float64, width::Int, fill::String, fractional::Bool) -> String

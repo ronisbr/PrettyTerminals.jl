@@ -112,21 +112,14 @@ struct KeyValue <: AbstractElement
 end
 
 function KeyValue(
-    pairs::Union{AbstractVector, Tuple, NamedTuple, AbstractDict};
+    @nospecialize(pairs::Union{AbstractVector, Tuple, NamedTuple, AbstractDict});
     layout::Union{Nothing, Layout} = nothing,
     format::Union{Nothing, KeyValueFormat} = nothing,
     style::KeyValueStyle = KeyValueStyle(),
     kwargs...,
 )
     lowered_layout, lowered_format = _lower_options(KeyValueFormat, layout, format, kwargs)
-    content = Pair{StyledLine, AbstractElement}[]
-
-    for (k, v) in (pairs isa NamedTuple ? Base.pairs(pairs) : pairs)
-        key = k isa AbstractString ? _styled(k) : _styled(string(k))
-        push!(content, first(_split_lines(key)) => _value_element(v))
-    end
-
-    return KeyValue(content, lowered_layout, lowered_format, style)
+    return KeyValue(_key_value__content(pairs), lowered_layout, lowered_format, style)
 end
 
 function measure_content(el::KeyValue, ctx::RenderContext)
@@ -179,6 +172,21 @@ end
 ############################################################################################
 #                                    Private Functions                                     #
 ############################################################################################
+
+"""
+    _key_value__content(data) -> Vector{Pair{StyledLine, AbstractElement}}
+
+Convert the keys of `data` to text and its values to elements.
+"""
+function _key_value__content(@nospecialize(data))
+    content = Pair{StyledLine, AbstractElement}[]
+
+    for (k, v) in _pairs(data)
+        push!(content, _label(k) => _value_element(v))
+    end
+
+    return content
+end
 
 """
     _key_value__label_width(el::KeyValue, fmt::KeyValueFormat) -> Int

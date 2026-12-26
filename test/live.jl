@@ -287,6 +287,40 @@ end
         @test isempty(PT._LIVE_REGIONS)
     end
 
+    @testset "Stop the Region of a Stream" begin
+        io = IOBuffer()
+
+        # Nothing happens without a region.
+        @test isnothing(PT.stop!(io))
+        @test isempty(take!(io))
+
+        # The region is found through the wrappers of the stream, and it can be stopped
+        # again by its owner.
+        region = PT.start_live("a"; io, live_options()...)
+        other  = PT.start_live("b"; io = IOBuffer(), live_options()...)
+        @test isnothing(PT.stop!(IOContext(io, :color => true)))
+        @test endswith(String(take!(io)), "\e[?25h")
+        @test isnothing(PT.stop!(region))
+        @test isempty(take!(io))
+
+        # The regions of the other streams stay open.
+        @test only(values(PT._LIVE_REGIONS)) === other
+        PT.stop!(other)
+        @test isempty(PT._LIVE_REGIONS)
+
+        # The error about a second region tells how to close the first one.
+        PT.start_live("a"; io, live_options()...)
+        err = try
+            PT.start_live("b"; io, live_options()...)
+        catch e
+            e
+        end
+
+        @test occursin("PrettyTerminals.stop!(io)", err.msg)
+        PT.stop!(io)
+        @test isempty(PT._LIVE_REGIONS)
+    end
+
     @testset "Restoration" begin
         io = IOBuffer()
 
@@ -304,6 +338,29 @@ end
 
         @test endswith(String(take!(io)), "\e[?25h")
         @test isempty(PT._LIVE_REGIONS)
+
+        # A view that fails does not leave the region behind, whether it fails in the first
+        # frame, in the last one, or in a stream without cursor movement.
+        for (failing_frame, interactive) in ((1, true), (2, true), (1, false))
+            frames = 0
+            view() = (frames += 1) == failing_frame ? error("failure") : "a"
+
+            @test_throws ErrorException PT.live(
+                region -> nothing, view; io, live_options()..., interactive
+            )
+
+            output = String(take!(io))
+            @test interactive ? endswith(output, "\e[?25h") : isempty(output)
+            @test isempty(PT._LIVE_REGIONS)
+        end
+
+        # The region can be stopped even if its view started to fail.
+        region = PT.start_live("a"; io, live_options()...)
+        region._view = () -> error("failure")
+        @test_throws ErrorException PT.stop!(region)
+        @test isempty(PT._LIVE_REGIONS)
+        @test isnothing(PT.stop!(region))
+        take!(io)
 
         # The result of the body is returned.
         @test PT.live(region -> 42, "a"; io, live_options()...) == 42

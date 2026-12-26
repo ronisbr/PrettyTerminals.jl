@@ -38,6 +38,9 @@ run_simulation(callback)
 PT.stop!(region)
 ```
 
+If a session was left open and its handle is lost, `PT.stop!()` closes the region that is
+open on `stdout`; pass another stream to close the region on it.
+
 ## The view function
 
 There is one live region per stream. Several live things share it by being composed in
