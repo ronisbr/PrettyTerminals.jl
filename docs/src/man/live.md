@@ -44,9 +44,9 @@ open on `stdout`; pass another stream to close the region on it.
 ## The view function
 
 There is one live region per stream. Several live things share it by being composed in
-its *view*: a function, set with [`update!`](@ref), that returns the complete element to
-draw. The region calls it for every frame, so the view always reflects the current state
-of the program:
+its *view*: a function, passed to [`update!`](@ref) instead of an element, that returns the
+complete element to draw. The region calls it for every frame, so the view always reflects
+the current state of the program:
 
 ```julia
 bar    = PT.ProgressBar(; total = n, description = "Propagating")
@@ -83,9 +83,9 @@ everything that is shown; nothing appears in the region unless the view puts it 
 ## When the region is redrawn
 
 By default the region is redrawn only inside calls that change something:
-[`update!`](@ref), [`next!`](@ref), and [`redraw!`](@ref). These
-calls are cheap when repeated very often, because draws closer than `min_interval`
-(0.1 s by default) are skipped. The last state is always drawn when the session ends.
+[`update!`](@ref), [`next!`](@ref), and [`redraw!`](@ref). These calls are cheap when
+repeated very often, because draws closer than `min_interval` (0.1 s by default) are
+skipped. The last state is always drawn when the session ends.
 
 Between two calls nothing moves. If a single step takes long, clocks and spinners stand
 still. The keyword `auto_refresh` adds a background task that redraws periodically:

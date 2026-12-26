@@ -176,14 +176,29 @@ using PrettyTerminals
 using Logging
 import PrettyTerminals as PT
 
-function status_panel(sim)
+# Replace this structure and `step!` with your simulation.
+mutable struct Simulation
+    t::Float64         # ................................................... Time [s]
+    altitude::Float64  # .............................................. Altitude [km]
+end
+
+function step!(sim::Simulation)
+    sleep(0.005)
+    sim.t        += 0.5
+    sim.altitude -= 0.01
+    return nothing
+end
+
+function status_panel(sim::Simulation)
     return PT.Panel(
-        PT.KeyValue(["t" => sim.t, "step" => sim.dt, "altitude" => sim.altitude]);
+        PT.KeyValue(["t" => sim.t, "altitude" => round(sim.altitude; digits = 2)]);
         title = "Status",
         width = PT.Fixed(32),
     )
 end
 
+n   = 1000
+sim = Simulation(0.0, 700.0)
 bar = PT.ProgressBar(; total = n, description = "Propagating")
 
 with_logger(PT.PrettyLogger(; time_source = () -> sim.t)) do
@@ -194,7 +209,7 @@ with_logger(PT.PrettyLogger(; time_source = () -> sim.t)) do
             step!(sim)
 
             # Printed above the live region, in the scrollback.
-            k % 1000 == 0 && @info "Checkpoint" k
+            k % 250 == 0 && @info "Checkpoint" k
 
             # Advance the bar, which also requests a draw of the region.
             PT.next!(bar)

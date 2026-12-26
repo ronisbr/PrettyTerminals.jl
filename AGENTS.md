@@ -17,7 +17,7 @@
 - Instantiate the root environment with `julia --project=. -e 'using Pkg; Pkg.instantiate()'`.
 - Run the complete suite with `julia --project=. -e 'using Pkg; Pkg.test()'`. Always run the whole suite: `test/runtests.jl` defines helpers (`render_string`, `test_reference`, `context`, sample types) that every test file needs, and there is no test-name selector.
 - Rewrite the reference outputs in `test/references/` with `PRETTY_TERMINALS_UPDATE_REFERENCES=true julia --project=. -e 'using Pkg; Pkg.test()'`. Do this only when an output change is intended, and review the changed files before keeping them.
-- Bootstrap docs from the repository root with `julia --project=docs -e 'using Pkg; Pkg.develop(PackageSpec(path=pwd())); Pkg.instantiate()'`, then build locally with `julia --project=docs docs/make.jl local`. The `local` argument is required until the repository has a commit and a remote, because the normal build links to the source.
+- Bootstrap docs from the repository root with `julia --project=docs -e 'using Pkg; Pkg.develop(PackageSpec(path=pwd())); Pkg.instantiate()'`, then build locally with `julia --project=docs docs/make.jl local`. The `local` argument is required until the repository has a remote, because the normal build links to the source.
 - Format with `julia -e 'using JuliaFormatter; format(".")'`. Install JuliaFormatter in the active/default tool environment first; it is not a package dependency, so do not run this command with `--project=.`.
 - Expect CI to run the build action before tests. The workflow covers the latest stable Julia on Ubuntu, macOS, and Windows, and has a separate job that builds and deploys the documentation.
 
@@ -37,7 +37,7 @@
 - Preserve the rectangle invariant: every line of a `RenderedBlock` has exactly the display width of the block. Compute widths with `textwidth`, never with `length`.
 - Read terminal capabilities only when a `RenderContext` is created. Element code must not query the environment.
 - Emit escape sequences only when colors are enabled; output with `color = false` must be plain text and identical on every machine.
-- Keep every format and style field defaulting to `nothing`, give each type a `default_element_theme` method, and give formats with non-ASCII defaults an `ascii_element_theme` method. No format field may have the name of a `Layout` field.
+- Define format and style types with `@kwdef` as subtypes of `_ElementOptions`, which gives them the compact `show`. Keep every format and style field defaulting to `nothing`, give each type a `default_element_theme` method, and give formats with non-ASCII defaults an `ascii_element_theme` method. No format field may have the name of a `Layout` field.
 - Write to a stream that has a live region only under the lock of that region. Never print from a view function.
 - Keep everything that runs the multiplexer (rex) behind the `_PaneBackend` functions in `src/pane.jl`. The tests set `_PANE_BACKEND[]` to `nothing` or to a fake backend; they must never open a real pane.
 - Add or update a reference test in `test/elements.jl` whenever the output of an element changes, and compare exact rendered output.

@@ -23,9 +23,8 @@ thing everywhere:
 | `format`  | `<Element>Format` or `nothing` | Shapes and characters.                       |
 | `style`   | `<Element>Style` or `nothing`  | Faces: colors and text attributes.           |
 
-The accessors [`content`](@ref), [`layout`](@ref), [`format`](@ref), and [`style`](@ref)
-read them. Data that belongs to none of the parts, such as the title of a panel, lives in
-extra fields documented with each element.
+They are read as fields, e.g. `el.layout`. Data that belongs to none of the parts, such as
+the title of a panel, lives in extra fields documented with each element.
 
 An element does not know how wide it will be. It is a description that is resolved at
 print time against the width available, which is what allows the same panel to be printed
