@@ -102,16 +102,21 @@ function render_content(
     ms         = _grid__column_measurements(el, ctx)
     widths     = _solve_sizes(el.columns, ms, width - column_gap * (ncols - 1))
     rows       = RenderedBlock[]
+    children   = el.content
+    indices    = LinearIndices(children)
 
     for i in 1:nrows
-        children = view(el.content, i, :)
-        blocks = RenderedBlock[render(children[j], ctx, widths[j]) for j in 1:ncols]
+        blocks = RenderedBlock[
+            _stack__render_child(children, indices[i, j], ctx, widths[j]) for j in 1:ncols
+        ]
         row_height = maximum(_block_height, blocks)
 
         for j in 1:ncols
             # Stretch the children that fill the height of the row.
-            if children[j].layout.height isa Union{Fill, Fraction}
-                blocks[j] = render(children[j], ctx, widths[j]; height = row_height)
+            if _stack__fills_height(children[i, j])
+                blocks[j] = _stack__render_child(
+                    children, indices[i, j], ctx, widths[j]; height = row_height
+                )
             end
 
             block     = _align_block(blocks[j], widths[j], :l)

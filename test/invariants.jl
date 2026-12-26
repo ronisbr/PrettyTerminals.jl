@@ -129,6 +129,24 @@ end
         end
     end
 
+    @testset "Nesting Does Not Multiply the Work" begin
+        # The number of times that an element is rendered must not double at each level.
+        nest(f, el, depth) = foldl((x, _) -> f(x), 1:depth; init = el)
+        fill_panel(x) = PT.Panel(x; height = PT.Fill())
+
+        for (limit, f) in (
+            (1, x -> PT.Panel(x)),
+            (1, x -> PT.VStack(x, "a")),
+            (2, x -> PT.HStack(fill_panel(x), "a\nb\nc\nd")),
+            (2, x -> PT.Grid([fill_panel(x) "a\nb\nc\nd"])),
+            (13, x -> PT.LogRecord(:info, "m", ["k" => x])),
+        )
+            probe = Probe()
+            render_string(nest(f, probe, 12); display_size = (24, 200))
+            @test 1 <= probe.content[] <= limit
+        end
+    end
+
     @testset "Fit Elements Use Their Measurement" begin
         ctx = context(; display_size = (24, 200))
 

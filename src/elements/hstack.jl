@@ -168,16 +168,16 @@ function render_content(
 
     # Render the children, then stretch those that fill the height of the stack.
     blocks = RenderedBlock[
-        render(children[i], ctx, widths[i]; height, exact = true) for i in 1:n
+        _stack__render_child(children, i, ctx, widths[i]; height, exact = true) for i in 1:n
     ]
 
     total_height = something(height, maximum(_block_height, blocks))
 
     if isnothing(height)
         for i in 1:n
-            children[i].layout.height isa Union{Fill, Fraction} || continue
-            blocks[i] = render(
-                children[i], ctx, widths[i]; height = total_height, exact = true
+            _stack__fills_height(children[i]) || continue
+            blocks[i] = _stack__render_child(
+                children, i, ctx, widths[i]; height = total_height, exact = true
             )
         end
     end

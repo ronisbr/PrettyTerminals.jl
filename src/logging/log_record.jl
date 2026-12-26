@@ -305,8 +305,15 @@ end
 default_overflow(::LogRecord) = :wrap
 
 function measure_content(el::LogRecord, ctx::RenderContext)
-    # A record is measured by rendering it without limit.
-    block  = _log__render(el, ctx, typemax(Int) >> 1)
+    # A record is measured by rendering it without limit. The block is kept, because a nested
+    # record is measured again at each level.
+    block = _log__kept_block(el, ctx)
+
+    if isnothing(block)
+        block = _log__render(el, ctx, nothing)
+        ctx._cache[el.pairs] = (el, block)
+    end
+
     prefix = textwidth(_log__prefix(el, themed_format(el, ctx), themed_style(el, ctx)))
 
     return Measurement(min(prefix + 8, block.width), block.width)
@@ -315,6 +322,14 @@ end
 function render_content(
     el::LogRecord, ctx::RenderContext, width::Int, height::Union{Nothing, Int}
 )
+    # If the values are plain text, the block created when the record was measured is the
+    # result for every width in which it fits. Other values can depend on the width.
+    block = _log__kept_block(el, ctx)
+
+    if !isnothing(block) && block.width <= width && _log__is_text(el)
+        return block
+    end
+
     return _log__render(el, ctx, width)
 end
 
@@ -335,6 +350,30 @@ function _log__entries(@nospecialize(data))
     end
 
     return entries
+end
+
+"""
+    _log__is_text(el::LogRecord) -> Bool
+
+Return whether every value of the record `el` is text without a layout of its own.
+"""
+function _log__is_text(el::LogRecord)
+    return all(p -> last(p) isa TextBlock && last(p).layout === _DEFAULT_LAYOUT, el.pairs)
+end
+
+"""
+    _log__kept_block(el::LogRecord, ctx::RenderContext) -> Union{Nothing, RenderedBlock}
+
+Return the block kept in the context `ctx` when the record `el` was measured, or `nothing` if
+it was not measured.
+"""
+function _log__kept_block(el::LogRecord, ctx::RenderContext)
+    # NOTE: The key is the vector of pairs, because hashing a whole record is about 5 times
+    # slower. Two records can share that vector; hence, the record must be compared.
+    kept = get(ctx._cache, el.pairs, nothing)
+    kept isa Tuple{LogRecord, RenderedBlock} && first(kept) === el && return last(kept)
+
+    return nothing
 end
 
 """
@@ -438,17 +477,17 @@ function _log__prefix(el::LogRecord, fmt::LogFormat, sty::LogStyle)
 end
 
 """
-    _log__render(el::LogRecord, ctx::RenderContext, width::Int) -> RenderedBlock
+    _log__render(el::LogRecord, ctx::RenderContext, width::Union{Nothing, Int}) -> RenderedBlock
 
-Render the record `el` in at most `width` columns.
+Render the record `el` in at most `width` columns, or without limit if it is `nothing`.
 """
-function _log__render(el::LogRecord, ctx::RenderContext, width::Int)
+function _log__render(el::LogRecord, ctx::RenderContext, width::Union{Nothing, Int})
     fmt    = themed_format(el, ctx)
     sty    = themed_style(el, ctx)
     prefix = _log__prefix(el, fmt, sty)
     offset = textwidth(prefix)
     indent = _styled(_spaces(offset))
-    body   = max(width - offset, 1)
+    body   = isnothing(width) ? typemax(Int) >> 1 : max(width - offset, 1)
     lines  = StyledLine[]
 
     # In the arrangements other than the tree, the pairs follow the message.
@@ -498,11 +537,21 @@ function _log__render(el::LogRecord, ctx::RenderContext, width::Int)
             continue
         end
 
-        key   = _apply_face(first(entry) * ":", sty.key)
-        value = last(entry)
-        block = render(value, ctx, max(body - 2 - textwidth(key) - 1, 1))
+        key       = _apply_face(first(entry) * ":", sty.key)
+        value     = last(entry)
+        is_text   = value isa TextBlock
+        available = max(is_text ? body - 2 - textwidth(key) - 1 : body - 4, 1)
 
-        if value isa TextBlock && _block_height(block) == 1
+        size = something(value.layout.width, default_width(value))
+
+        # Without a limit, a value that would fill the width takes its natural width.
+        if isnothing(width) && size isa Union{Fill, Fraction}
+            available = max(measure(value, ctx).maximum, 1)
+        end
+
+        block = render(value, ctx, available)
+
+        if is_text && _block_height(block) == 1
             # A value with a single line of text stays beside its key.
             text = _apply_face(_rstrip_unstyled(only(block.lines)), sty.value)
             push!(lines, _concat(indent, branch, key, " ", text))
@@ -511,7 +560,6 @@ function _log__render(el::LogRecord, ctx::RenderContext, width::Int)
 
         # Any other value is a block under its key.
         push!(lines, _concat(indent, branch, key))
-        block = value isa TextBlock ? block : render(value, ctx, max(body - 4, 1))
 
         for l in block.lines
             text = _apply_face(_rstrip_unstyled(l), sty.value)

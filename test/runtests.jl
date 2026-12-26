@@ -131,6 +131,27 @@ function PT.render_content(el::Stars, ::PT.RenderContext, width::Int, ::Union{No
     return PT.RenderedBlock(["★"^el.content])
 end
 
+"""
+    struct Probe <: PT.AbstractElement
+
+Element with one character that counts in `content` how many times it is rendered.
+"""
+struct Probe <: PT.AbstractElement
+    content::Base.RefValue{Int}
+    layout::PT.Layout
+    format::Nothing
+    style::Nothing
+end
+
+Probe(; kwargs...) = Probe(Ref(0), PT.Layout(; kwargs...), nothing, nothing)
+
+PT.measure_content(::Probe, ::PT.RenderContext) = PT.Measurement(1, 1)
+
+function PT.render_content(el::Probe, ::PT.RenderContext, ::Int, ::Union{Nothing, Int})
+    el.content[] += 1
+    return PT.RenderedBlock(["x"])
+end
+
 ############################################################################################
 #                                          Tests                                           #
 ############################################################################################

@@ -717,6 +717,40 @@ f(x) = 2x
     end
 
     @testset "LogRecord" begin
+        # Values that fill the width take their natural width.
+        test_reference(
+            "log__filling_values",
+            PT.LogRecord(
+                :info,
+                "Values",
+                [
+                    "rule" => PT.Rule("Title"),
+                    "panel" => PT.Panel("text"; width = PT.Fill()),
+                    "progress" => PT.ProgressLine(; count = 1, total = 2),
+                ],
+            ),
+        )
+
+        # Records that share the vector of pairs are not mixed up.
+        record = PT.LogRecord(:info, "first", ["k" => 1])
+
+        other = PT.LogRecord(
+            PT._styled("the second"),
+            record.layout,
+            record.format,
+            record.style,
+            record.level,
+            record.pairs,
+            nothing,
+            nothing,
+        )
+
+        @test render_string(PT.VStack(record, other)) ==
+            render_string(record) * render_string(other)
+
+        # The lines of a value are not wrapped if they fit.
+        test_reference("log__multiline", PT.LogRecord(:info, "", ["t" => "two\nlines"]))
+
         time  = DateTime(2026, 1, 1, 12, 0, 1)
         pairs = Pair{String, Any}["wheel" => 3, "speed" => "6000 rpm"]
         push!(pairs, "multi" => "a\nb", "el" => PT.Panel("x"))
