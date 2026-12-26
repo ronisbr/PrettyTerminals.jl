@@ -515,6 +515,40 @@ end
             @test endswith(PT._pane__path(rex, "my docs", true), "my+docs.txt")
             @test endswith(PT._pane__path(rex, "figures", false), "figures.fifo")
         end
+
+        @testset "Detection of rex" begin
+            # A program that only answers which session has the block stands for rex. The
+            # panes are not supported on Windows.
+            Sys.iswindows() || mktempdir() do directory
+                program = joinpath(directory, "rex")
+                answer  = """{"session_id": "session:s", "block": {"block_id": "block:a"}}"""
+                write(program, "#!/bin/sh\n[ \"\$3\" = block:a ] && echo '$answer'\n")
+                chmod(program, 0o700)
+
+                detect(; block = nothing, session = nothing) = withenv(
+                    "PATH" => directory * ":" * ENV["PATH"],
+                    "REX_BLOCK" => block,
+                    "REX_SESSION" => session,
+                ) do
+                    PT._PANE_BACKEND[] = :detect
+                    return PT._pane__backend()
+                end
+
+                # The session is found from the block, and it is asked only once.
+                @test detect(; block = "block:a") == PT._RexBackend("session:s", "block:a")
+                @test PT._PANE_BACKEND[] == PT._RexBackend("session:s", "block:a")
+
+                # The older versions of rex set the session.
+                @test detect(; block = "block:b", session = "session:t") ==
+                    PT._RexBackend("session:t", "block:b")
+
+                # Outside rex, or with a block that no longer exists, there is no pane.
+                @test isnothing(detect())
+                @test isnothing(detect(; block = "block:b"))
+            end
+
+            PT._PANE_BACKEND[] = nothing
+        end
     finally
         PT.display_figures!(false)
         PT.display_docs!(false)

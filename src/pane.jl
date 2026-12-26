@@ -43,7 +43,7 @@ struct _RexBackend <: _PaneBackend
 end
 
 # Backend of the panes: `:detect` to detect it from the environment, `nothing` for none, or
-# a backend.
+# a backend. A backend that is detected is stored here.
 const _PANE_BACKEND = Ref{Any}(:detect)
 
 # Directory with the files through which the content is sent to the panes. If it is
@@ -302,15 +302,22 @@ function _pane__backend()
 
     backend === :detect || return backend
 
-    # rex sets the session and the block of each terminal in the environment. The content
-    # is sent through named pipes; hence, Windows is not supported.
+    # The content is sent through named pipes; hence, Windows is not supported.
+    (Sys.iswindows() || isnothing(Sys.which("rex"))) && return nothing
+
+    # rex sets the block of each terminal in the environment. Only its older versions also
+    # set the session.
+    block   = get(ENV, "REX_BLOCK", "")
     session = get(ENV, "REX_SESSION", "")
 
-    if !Sys.iswindows() && !isempty(session) && !isnothing(Sys.which("rex"))
-        return _RexBackend(session, get(ENV, "REX_BLOCK", ""))
+    if isempty(session) && !isempty(block)
+        output  = _rex__run(`rex block inspect $block --json`)
+        session = isnothing(output) ? "" : something(_rex__session(output), "")
     end
 
-    return nothing
+    isempty(session) && return nothing
+
+    return _PANE_BACKEND[] = _RexBackend(session, block)
 end
 
 """
@@ -623,6 +630,18 @@ function _rex__labeled(output::AbstractString, label::AbstractString)
     end
 
     return nothing
+end
+
+"""
+    _rex__session(output::AbstractString) -> Union{Nothing, String}
+
+Return the identifier of the session of a block from the JSON `output` of the command of rex
+that inspects the block, or `nothing` if it is not there.
+"""
+function _rex__session(output::AbstractString)
+    found = match(r"\"session_id\":\s*\"([^\"]+)\"", output)
+
+    return isnothing(found) ? nothing : String(found[1])
 end
 
 """
