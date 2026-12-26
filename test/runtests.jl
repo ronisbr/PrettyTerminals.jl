@@ -1,3 +1,9 @@
+# StyledStrings.jl selects the escape sequences from the terminal announced by these
+# variables, which are read only once. Hence, set them before anything is printed, so that
+# the outputs are the same on every machine.
+ENV["COLORTERM"] = "truecolor"
+ENV["TERM"]      = "xterm-256color"
+
 using Dates
 using Logging
 using Test
@@ -65,7 +71,7 @@ Create a render context that does not depend on the environment. The keywords ov
 defaults: 24 × 60 cells, no color, Unicode, not interactive.
 """
 function context(;
-    display_size = (24, 60), color = :none, unicode = true, theme = PT.Theme(), kwargs...
+    display_size = (24, 60), color = false, unicode = true, theme = PT.Theme(), kwargs...
 )
     return PT.RenderContext(
         devnull; display_size, color, unicode, interactive = false, theme, kwargs...

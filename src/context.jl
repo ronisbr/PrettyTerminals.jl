@@ -21,10 +21,9 @@ Create a context for the output `io`. Each keyword left as `nothing` is detected
 - `display_size::Union{Nothing, Tuple{Int, Int}}`: Number of lines and columns available.
     It is detected from `displaysize(io)`.
     (**Default**: `nothing`)
-- `color::Union{Nothing, Bool, Symbol}`: Color support: `:none`, `:ansi16`, `:ansi256`,
-    or `:truecolor`. `true` selects the detected depth and `false` is the same as `:none`.
-    It is detected from the `:color` property of `io` and from the environment variables
-    `NO_COLOR`, `COLORTERM`, and `TERM`.
+- `color::Union{Nothing, Bool}`: Whether colors and the other text attributes are used. It
+    is detected from the `:color` property of `io` and from the environment variable
+    `NO_COLOR`.
     (**Default**: `nothing`)
 - `unicode::Union{Nothing, Bool}`: Whether non-ASCII characters can be used for shapes. It
     is detected from the locale environment variables.
@@ -44,7 +43,7 @@ Create a context for the output `io`. Each keyword left as `nothing` is detected
 # Fields
 
 - `display_size::Tuple{Int, Int}`: Number of lines and columns available.
-- `color::Symbol`: Color support: `:none`, `:ansi16`, `:ansi256`, or `:truecolor`.
+- `color::Bool`: Whether colors and the other text attributes are used.
 - `unicode::Bool`: Whether non-ASCII characters can be used for shapes.
 - `interactive::Bool`: Whether the output is a terminal that supports cursor movement.
 - `theme::Theme`: Theme in effect.
@@ -52,7 +51,7 @@ Create a context for the output `io`. Each keyword left as `nothing` is detected
 """
 struct RenderContext
     display_size::Tuple{Int, Int}
-    color::Symbol
+    color::Bool
     unicode::Bool
     interactive::Bool
     theme::Theme
@@ -68,20 +67,19 @@ struct RenderContext
 
     function RenderContext(
         display_size::Tuple{Integer, Integer},
-        color::Symbol,
+        color::Bool,
         unicode::Bool,
         interactive::Bool,
         theme::Theme,
         graphics::Symbol = :blocks,
     )
-        _check_symbol(:color, color, _COLOR_DEPTHS)
         _check_symbol(:graphics, graphics, _GRAPHICS)
 
         size = (max(Int(display_size[1]), 1), max(Int(display_size[2]), 1))
 
         # Images are escape sequences or colored characters; hence, there are none without
         # colors, and the half blocks need Unicode.
-        if color === :none || (graphics === :blocks && !unicode)
+        if !color || (graphics === :blocks && !unicode)
             graphics = :none
         end
 
@@ -92,7 +90,7 @@ end
 function RenderContext(
     @nospecialize(io::IO);
     display_size::Union{Nothing, Tuple{Integer, Integer}} = nothing,
-    color::Union{Nothing, Bool, Symbol} = nothing,
+    color::Union{Nothing, Bool} = nothing,
     unicode::Union{Nothing, Bool} = nothing,
     interactive::Union{Nothing, Bool} = nothing,
     theme::Union{Nothing, Theme} = nothing,
@@ -135,9 +133,6 @@ end
 #                                    Private Functions                                     #
 ############################################################################################
 
-# Valid color depths.
-const _COLOR_DEPTHS = (:none, :ansi16, :ansi256, :truecolor)
-
 # Valid ways of drawing images. The first two send the pixels to the terminal.
 const _GRAPHICS = (:kitty, :iterm2, :blocks, :none)
 
@@ -152,33 +147,19 @@ Return the continuation mark for cropped content in the context `ctx`.
 _ellipsis(ctx::RenderContext) = ctx.unicode ? "…" : "..."
 
 """
-    _context__color(io::IO, color::Union{Nothing, Bool, Symbol}) -> Symbol
+    _context__color(io::IO, color::Union{Nothing, Bool}) -> Bool
 
-Return the color depth for `io` given the user request `color`, detecting what was not
-specified.
+Return whether colors are used in `io` given the user request `color`, detecting it from
+`io` and from the environment variable `NO_COLOR` if it was not specified.
 """
-function _context__color(@nospecialize(io::IO), color::Union{Nothing, Bool, Symbol})
-    color isa Symbol && return color
-    color === false && return :none
-    color === true && return _context__detect_color_depth()
+function _context__color(@nospecialize(io::IO), color::Union{Nothing, Bool})
+    isnothing(color) || return color
 
     # An explicit `:color` property wins over the environment.
     explicit = io isa IOContext && haskey(io, :color)
-    !explicit && !isempty(get(ENV, "NO_COLOR", "")) && return :none
+    !explicit && !isempty(get(ENV, "NO_COLOR", "")) && return false
 
-    return get(io, :color, false)::Bool ? _context__detect_color_depth() : :none
-end
-
-"""
-    _context__detect_color_depth() -> Symbol
-
-Return the color depth announced by the environment variables `COLORTERM` and `TERM`.
-"""
-function _context__detect_color_depth()
-    colorterm = lowercase(get(ENV, "COLORTERM", ""))
-    (occursin("truecolor", colorterm) || occursin("24bit", colorterm)) && return :truecolor
-    occursin("256", get(ENV, "TERM", "")) && return :ansi256
-    return :ansi16
+    return get(io, :color, false)::Bool
 end
 
 """

@@ -382,8 +382,7 @@ end
             docstring.meta[:path] = joinpath(source, "file.jl")
 
             wrapped = Markdown.MD(Any[docstring])
-            drawn(el) =
-                occursin("\e_G", render_string(el; graphics = :kitty, color = :truecolor))
+            drawn(el) = occursin("\e_G", render_string(el; graphics = :kitty, color = true))
 
             @test drawn(PT.MarkdownText(wrapped))
             @test !drawn(PT.MarkdownText("![A figure](figure.png)"))
@@ -400,7 +399,7 @@ end
                 "Some text.\n\nExtended help is available.\n"
             @test occursin(
                 "\e[36m\e[1mExtended help is available.",
-                render_string(PT.MarkdownText(helped); color = :ansi16),
+                render_string(PT.MarkdownText(helped); color = true),
             )
 
             unknown = REPL.Message("Plain message.", nothing)

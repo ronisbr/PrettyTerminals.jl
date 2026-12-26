@@ -9,19 +9,22 @@
         ctx = PT.RenderContext(
             devnull;
             display_size = (10, 30),
-            color = :ansi256,
+            color = true,
             unicode = false,
             interactive = true,
         )
 
         @test ctx.display_size == (10, 30)
-        @test ctx.color === :ansi256
+        @test ctx.color
         @test !ctx.unicode
         @test ctx.interactive
 
-        @test PT.RenderContext(devnull; color = false).color === :none
-        @test PT.RenderContext(devnull; color = true).color !== :none
-        @test_throws ArgumentError PT.RenderContext(devnull; color = :many)
+        @test !PT.RenderContext(devnull; color = false).color
+        @test PT.RenderContext(devnull; color = true).color
+
+        # The number of colors is not an option.
+        @test_throws TypeError PT.RenderContext(devnull; color = :truecolor)
+        @test_throws TypeError pretty_terminal(String, "x"; color = :truecolor)
     end
 
     @testset "Detection From the IO" begin
@@ -29,10 +32,10 @@
         ctx = PT.RenderContext(io)
 
         @test ctx.display_size == (7, 33)
-        @test ctx.color !== :none
+        @test ctx.color
         @test !ctx.interactive
 
-        @test PT.RenderContext(IOBuffer()).color === :none
+        @test !PT.RenderContext(IOBuffer()).color
         @test !PT.RenderContext(IOBuffer()).interactive
     end
 
@@ -51,22 +54,10 @@
             @test !PT._context__detect_unicode()
         end
 
-        withenv("COLORTERM" => "truecolor") do
-            @test PT._context__detect_color_depth() === :truecolor
-        end
-
-        withenv("COLORTERM" => nothing, "TERM" => "xterm-256color") do
-            @test PT._context__detect_color_depth() === :ansi256
-        end
-
-        withenv("COLORTERM" => nothing, "TERM" => "xterm") do
-            @test PT._context__detect_color_depth() === :ansi16
-        end
-
         # `NO_COLOR` disables colors unless the IO asks for them explicitly.
         withenv("NO_COLOR" => "1") do
-            @test PT.RenderContext(IOBuffer()).color === :none
-            @test PT.RenderContext(IOContext(IOBuffer(), :color => true)).color !== :none
+            @test !PT.RenderContext(IOBuffer()).color
+            @test PT.RenderContext(IOContext(IOBuffer(), :color => true)).color
         end
     end
 end

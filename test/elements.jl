@@ -542,8 +542,8 @@ f(x) = 2x
         table = "```julia\n| Group #1 | Group #2 |\n```"
         plain = "```\n| Group #1 | Group #2 |\n```"
 
-        @test render_string(PT.MarkdownText(table); color = :truecolor) ==
-            render_string(PT.MarkdownText(plain); color = :truecolor)
+        @test render_string(PT.MarkdownText(table); color = true) ==
+            render_string(PT.MarkdownText(plain); color = true)
 
         valid = render_string(PT.MarkdownText("```julia\nx = 1 # one\n```"))
 
@@ -908,33 +908,33 @@ f(x) = 2x
         test_reference(
             "styled__log",
             PT.LogRecord(:warn, "Eclipse entry", ["t" => 1432.0]; time = 1432.0);
-            color = :ansi16,
+            color = true,
         )
         test_reference(
             "styled__progress",
             PT.ProgressLine(; description = "Run", count = 1, total = 2, elapsed = 1);
-            color = :ansi16,
+            color = true,
             display_size = (24, 40),
         )
         test_reference(
             "styled__panel",
             PT.Panel(styled"{red:Hello} {bold:world}"; title = "Colors");
-            color = :ansi16,
+            color = true,
         )
         test_reference(
             "styled__key_value",
             PT.KeyValue(["a" => 1, "b" => PT.Badge("OK")]);
-            color = :ansi16,
+            color = true,
         )
-        test_reference("styled__table", PT.Table([1 2; 3 4]); color = :ansi16)
+        test_reference("styled__table", PT.Table([1 2; 3 4]); color = true)
         test_reference(
             "styled__markdown",
             PT.MarkdownText("# Title\n\nSome *emph* **strong** `code`");
-            color = :ansi16,
+            color = true,
             display_size = (24, 40),
         )
         test_reference(
-            "styled__code", PT.Code("f(x) = 2x # c"; language = :julia); color = :ansi16
+            "styled__code", PT.Code("f(x) = 2x # c"; language = :julia); color = true
         )
         test_reference(
             "styled__custom_style",
@@ -946,7 +946,7 @@ f(x) = 2x
                     title = Face(; foreground = :green),
                 ),
             );
-            color = :ansi16,
+            color = true,
         )
     end
 end

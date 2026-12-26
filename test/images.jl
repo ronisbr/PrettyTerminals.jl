@@ -226,7 +226,7 @@
             ) == render_string(PT.Image(pixels); color = true, graphics = :iterm2)
 
             # The natural size of a file assumes cells of 8 × 16 pixels.
-            @test PT.measure(PT.Image(path), context(; color = :truecolor)).maximum == 1
+            @test PT.measure(PT.Image(path), context(; color = true)).maximum == 1
 
             # A file that does not exist is replaced by its alternative text.
             missing_file = PT.Image(joinpath(dir, "nothing.png"))
@@ -274,11 +274,11 @@
     end
 
     @testset "Context" begin
-        @test context(; color = :truecolor).graphics === :blocks
+        @test context(; color = true).graphics === :blocks
         @test context().graphics === :none
-        @test context(; color = :truecolor, unicode = false).graphics === :none
+        @test context(; color = true, unicode = false).graphics === :none
 
-        ctx = PT.RenderContext(devnull; color = :truecolor, graphics = :kitty)
+        ctx = PT.RenderContext(devnull; color = true, graphics = :kitty)
 
         @test ctx.graphics === :kitty
         @test PT.RenderContext(devnull; graphics = :kitty).graphics === :none
@@ -305,7 +305,7 @@
         # An output that is not a terminal never receives a protocol.
         withenv("KITTY_WINDOW_ID" => "1") do
             @test PT._context__detect_graphics(false) === :blocks
-            @test PT.RenderContext(IOBuffer(); color = :truecolor).graphics === :blocks
+            @test PT.RenderContext(IOBuffer(); color = true).graphics === :blocks
         end
     end
 
@@ -313,21 +313,21 @@
         line = PT._attach_escape("abc", "<", ">")
         io   = IOBuffer()
 
-        PT._write_line(io, PT._concat("x", line, "y"), :truecolor)
+        PT._write_line(io, PT._concat("x", line, "y"), true)
         @test String(take!(io)) == "x<abc>y"
 
         # Without colors, no escape sequence is written.
-        PT._write_line(io, PT._concat("x", line, "y"), :none)
+        PT._write_line(io, PT._concat("x", line, "y"), false)
         @test String(take!(io)) == "xabcy"
 
         # Cells that must be skipped are replaced by a movement of the cursor, unless the
         # line was cropped.
         skip = PT._attach_escape("   ", "<", ">"; skip = true)
 
-        PT._write_line(io, PT._concat("x", skip, "y"), :truecolor)
+        PT._write_line(io, PT._concat("x", skip, "y"), true)
         @test String(take!(io)) == "x<\e[3C>y"
 
-        PT._write_line(io, PT._crop(PT._concat("x", skip, "y"), 3), :truecolor)
+        PT._write_line(io, PT._crop(PT._concat("x", skip, "y"), 3), true)
         @test String(take!(io)) == "x  "
     end
 

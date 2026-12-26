@@ -211,7 +211,7 @@
 
         # The bands have the colors of the theme.
         output = render_string(
-            PT.MarkdownText("# T"); theme, color = :truecolor, display_size = (24, 10)
+            PT.MarkdownText("# T"); theme, color = true, display_size = (24, 10)
         )
 
         @test output ==
@@ -228,10 +228,7 @@
         end
 
         wood = render_string(
-            PT.Rule();
-            theme = PT.theme__nano(:wood),
-            color = :truecolor,
-            display_size = (24, 4),
+            PT.Rule(); theme = PT.theme__nano(:wood), color = true, display_size = (24, 4)
         )
 
         @test wood == "\e[38;2;156;126;88m────\e[39m\n"
@@ -239,16 +236,14 @@
         light = render_string(
             PT.Rule();
             theme = PT.theme__nano(:wood; mode = :light),
-            color = :truecolor,
+            color = true,
             display_size = (24, 4),
         )
 
         @test light == "\e[38;2;128;102;67m────\e[39m\n"
 
         # The theme styles the elements other than the documents.
-        output = render_string(
-            PT.Badge("OK"); theme = PT.theme__nano(:wood), color = :truecolor
-        )
+        output = render_string(PT.Badge("OK"); theme = PT.theme__nano(:wood), color = true)
 
         @test occursin("\e[48;2;200;144;80m", output)
 

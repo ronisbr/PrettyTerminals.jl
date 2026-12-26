@@ -36,7 +36,7 @@
 - Apply `Layout` only in the generic `measure` and `render` in `src/render.jl`. Element code implements the content area alone.
 - Preserve the rectangle invariant: every line of a `RenderedBlock` has exactly the display width of the block. Compute widths with `textwidth`, never with `length`.
 - Read terminal capabilities only when a `RenderContext` is created. Element code must not query the environment.
-- Emit escape sequences only when colors are enabled; output with `color = false` must be plain text and identical on every machine.
+- Emit escape sequences only when colors are enabled; output with `color = false` must be plain text and identical on every machine. The package only turns colors on or off; StyledStrings.jl selects the number of colors from `COLORTERM` and `TERM` (D196), which `test/runtests.jl` sets before anything is printed.
 - Define format and style types with `@kwdef` as subtypes of `_ElementOptions`, which gives them the compact `show`. Keep every format and style field defaulting to `nothing`, give each type a `default_element_theme` method, and give formats with non-ASCII defaults an `ascii_element_theme` method. No format field may have the name of a `Layout` field.
 - Write to a stream that has a live region only under the lock of that region. Never print from a view function.
 - Keep everything that runs the multiplexer (rex) behind the `_PaneBackend` functions in `src/pane.jl`. The tests set `_PANE_BACKEND[]` to `nothing` or to a fake backend; they must never open a real pane.

@@ -78,7 +78,7 @@ mutable struct LiveRegion
 
     # Options passed to the render context of each frame.
     const _display_size::Union{Nothing, Tuple{Int, Int}}
-    const _color::Union{Nothing, Bool, Symbol}
+    const _color::Union{Nothing, Bool}
     const _unicode::Union{Nothing, Bool}
     const _theme::Union{Nothing, Theme}
 
@@ -163,7 +163,7 @@ function start_live(
     capture_output::Bool = false,
     interactive::Union{Nothing, Bool} = nothing,
     display_size::Union{Nothing, Tuple{Integer, Integer}} = nothing,
-    color::Union{Nothing, Bool, Symbol} = nothing,
+    color::Union{Nothing, Bool} = nothing,
     unicode::Union{Nothing, Bool} = nothing,
     theme::Union{Nothing, Theme} = nothing,
 )
@@ -391,7 +391,7 @@ function _live__start(
     capture_output::Bool = false,
     interactive::Union{Nothing, Bool} = nothing,
     display_size::Union{Nothing, Tuple{Integer, Integer}} = nothing,
-    color::Union{Nothing, Bool, Symbol} = nothing,
+    color::Union{Nothing, Bool} = nothing,
     unicode::Union{Nothing, Bool} = nothing,
     theme::Union{Nothing, Theme} = nothing,
 )
@@ -524,7 +524,7 @@ The images are always drawn with characters, because the lines of a region are r
 function _live__context(
     region::LiveRegion;
     display_size::Union{Nothing, Tuple{Integer, Integer}} = nothing,
-    color::Union{Nothing, Bool, Symbol} = nothing,
+    color::Union{Nothing, Bool} = nothing,
     unicode::Union{Nothing, Bool} = nothing,
     theme::Union{Nothing, Theme} = nothing,
     graphics::Union{Nothing, Symbol} = nothing,

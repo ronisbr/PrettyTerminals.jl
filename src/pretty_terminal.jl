@@ -26,9 +26,10 @@ scrollback.
 - `display_size::Union{Nothing, Tuple{Int, Int}}`: Number of lines and columns available.
     `nothing` uses `displaysize(io)`.
     (**Default**: `nothing`)
-- `color::Union{Nothing, Bool, Symbol}`: Color support: `true`, `false`, or one of
-    `:none`, `:ansi16`, `:ansi256`, and `:truecolor`. `nothing` detects it from `io` and
-    from the environment.
+- `color::Union{Nothing, Bool}`: Whether colors and the other text attributes are used.
+    `nothing` detects it from `io` and from the environment variable `NO_COLOR`. The number
+    of colors is selected by **StyledStrings.jl**: the environment variable `COLORTERM` must
+    be `truecolor` to show the exact RGB colors.
     (**Default**: `nothing`)
 - `unicode::Union{Nothing, Bool}`: Whether non-ASCII characters can be used for shapes. If
     `false`, every format falls back to its ASCII counterpart. `nothing` detects it from
@@ -60,7 +61,7 @@ function pretty_terminal(
     @nospecialize(io::IO),
     @nospecialize(el);
     display_size::Union{Nothing, Tuple{Integer, Integer}} = nothing,
-    color::Union{Nothing, Bool, Symbol} = nothing,
+    color::Union{Nothing, Bool} = nothing,
     unicode::Union{Nothing, Bool} = nothing,
     theme::Union{Nothing, Theme} = nothing,
     graphics::Union{Nothing, Symbol} = nothing,

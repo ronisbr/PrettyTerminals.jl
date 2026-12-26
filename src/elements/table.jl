@@ -156,7 +156,7 @@ function _table__lines(el::Table, ctx::RenderContext, width::Int)
             el.options...,
             table_format = fmt,
             style = sty,
-            color = ctx.color !== :none,
+            color = ctx.color,
             display_size = (-1, width),
             fit_table_in_display_horizontally = width > 0,
             fit_table_in_display_vertically = false,

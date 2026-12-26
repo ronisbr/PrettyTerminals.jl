@@ -79,7 +79,7 @@ struct PrettyLogger <: Logging.AbstractLogger
     # Keywords passed to `pretty_terminal`.
     _options::@NamedTuple{
         display_size::Union{Nothing, Tuple{Int, Int}},
-        color::Union{Nothing, Bool, Symbol},
+        color::Union{Nothing, Bool},
         unicode::Union{Nothing, Bool},
         theme::Union{Nothing, Theme},
     }
@@ -105,7 +105,7 @@ function PrettyLogger(
     time_source::Union{Nothing, Function} = nothing,
     buffer::Union{Nothing, LogBuffer} = nothing,
     display_size::Union{Nothing, Tuple{Integer, Integer}} = nothing,
-    color::Union{Nothing, Bool, Symbol} = nothing,
+    color::Union{Nothing, Bool} = nothing,
     unicode::Union{Nothing, Bool} = nothing,
     theme::Union{Nothing, Theme} = nothing,
 )

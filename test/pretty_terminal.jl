@@ -90,7 +90,7 @@
         @test sprint(show, PT.Measurement(1, 5)) == "Measurement(1, 5)"
         @test sprint(show, PT.RenderedBlock(["ab", "c"])) == "RenderedBlock(2 × 2)"
         @test sprint(show, context()) ==
-            "RenderContext((24, 60), color = :none, unicode = true, interactive = false)"
+            "RenderContext((24, 60), color = false, unicode = true, interactive = false)"
     end
 
     @testset "Exports" begin

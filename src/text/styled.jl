@@ -301,12 +301,12 @@ function _colored_cells(cells::AbstractVector)
 end
 
 """
-    _write_line(io::IO, line::StyledLine, color::Symbol) -> Nothing
+    _write_line(io::IO, line::StyledLine, color::Bool) -> Nothing
 
-Write `line` to `io`. Escape sequences are emitted only if `color` is not `:none`.
+Write `line` to `io`. Escape sequences are emitted only if `color` is `true`.
 """
-function _write_line(io::IO, line::StyledLine, color::Symbol)
-    if color === :none
+function _write_line(io::IO, line::StyledLine, color::Bool)
+    if !color
         print(io, line.string)
         return nothing
     end

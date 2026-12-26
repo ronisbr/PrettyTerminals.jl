@@ -256,7 +256,7 @@ function pretty_terminal(
     pane::Pane,
     @nospecialize(el);
     display_size::Union{Nothing, Tuple{Integer, Integer}} = nothing,
-    color::Union{Nothing, Bool, Symbol} = nothing,
+    color::Union{Nothing, Bool} = nothing,
     graphics::Union{Nothing, Symbol} = nothing,
     kwargs...,
 )
@@ -321,9 +321,9 @@ function _pane__backend()
 end
 
 """
-    _pane__color() -> Symbol
+    _pane__color() -> Bool
 
-Return the color support used in the panes, which is detected from the environment as for
+Return whether colors are used in the panes, which is detected from the environment as for
 a terminal.
 """
 _pane__color() = _context__color(IOContext(devnull, :color => true), nothing)

@@ -284,7 +284,7 @@
 
         # Without the collection of the expressions, each one is typeset when it is needed.
         ctx = PT.RenderContext(
-            devnull; color = :truecolor, graphics = :kitty, display_size = (24, 60)
+            devnull; color = true, graphics = :kitty, display_size = (24, 60)
         )
 
         block = @test_logs (:info, "Typesetting 1 equation...") PT.render(

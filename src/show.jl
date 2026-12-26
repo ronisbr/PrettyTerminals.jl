@@ -39,7 +39,7 @@ function Base.show(io::IO, ctx::RenderContext)
         io,
         "RenderContext(",
         ctx.display_size,
-        ", color = :",
+        ", color = ",
         ctx.color,
         ", unicode = ",
         ctx.unicode,

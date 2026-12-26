@@ -140,7 +140,7 @@ The decisions in §3 extend this to four orthogonal parts per element:
 | D45 | Default stream of `PrettyLogger` | **`stdout`**, the same stream as the live regions. | `stderr`; `stderr` that follows an active region |
 | D46 | Setter of the global default theme | **`set_default_theme!`**, with getter `default_theme`. | `default_theme!`; `set_theme!` |
 | D47 | Numeric times in log records | **`LogFormat` field `time_unit`, default `"s"`**, appended to numeric times. | Field with empty default; no field |
-| D48 | Color depth | **Recorded in the context; escape sequences are emitted by StyledStrings.jl**, so RGB faces are not reduced by the package. | Own emitter with downsampling; boolean color only |
+| D48 | Color depth | *Superseded by D196: the depth is not recorded anymore.* **Recorded in the context; escape sequences are emitted by StyledStrings.jl**, so RGB faces are not reduced by the package. | Own emitter with downsampling; boolean color only |
 | D49 | Default size of `Spacer` | **Empty unless sized** by its layout. | Fill width and one line; one cell |
 | D50 | Table continuation marks without Unicode | **Replaced after rendering** (`⋯` → `~`, `⋮` → `:`). | Left as printed by PrettyTables.jl |
 | D51 | Repository location | **`github.com/ronisbr/PrettyTerminals.jl`**. | — |
@@ -288,6 +288,7 @@ The decisions in §3 extend this to four orthogonal parts per element:
 | D193 | Functions `content`, `layout`, `format`, and `style` | **Removed: they returned the field with the same name, and the package did not use them. The four fields are the public reading interface of an element.** *Rejected:* keeping them; calling them in the package, so that an element could compute these values. |
 | D194 | Width of a long text value of a log record | **A text value that does not fit in one line beside its key is placed under it, with the whole width available there.** Before, it kept the width that it had beside the key, e.g. 7 lines instead of 3 in a terminal with 46 columns. *Rejected:* the former output; using the whole width only for texts without line breaks. |
 | D195 | GitHub Actions (details D109) | **The same design as in PrettyTables.jl: `ci.yml` with the tests and the coverage (Codecov), `docs.yml` with the documentation, `CompatHelper.yml`, `TagBot.yml`, and Dependabot for the versions of the actions. The tests run only with the latest stable Julia, on Linux and Windows (x64) and macOS (arm64).** The documentation job does not install the external programs that PrettyTables.jl needs, and it declares its write permissions. *Rejected:* testing against Julia 1.10; the nightly workflow. |
+| D196 | Color option (replaces D48) | **`color` is only on or off: `true`, `false`, or `nothing` (detected from the stream and `NO_COLOR`). StyledStrings.jl writes the escape sequences and selects the number of colors from the environment; the user must set `COLORTERM=truecolor` to have the exact RGB colors.** Before, a depth could be passed, but it had no effect. The tests set `COLORTERM` and `TERM` themselves. *Rejected:* own emitter that follows the depth; setting the variables only in the CI workflow. |
 
 ---
 
@@ -475,7 +476,7 @@ end
 
 struct RenderContext
     display_size::Tuple{Int, Int}
-    color::Symbol       # :none, :ansi16, :ansi256, :truecolor
+    color::Bool
     unicode::Bool
     interactive::Bool
     theme::Theme
@@ -817,7 +818,8 @@ end
 | Capability | Source | Effect when missing |
 |---|---|---|
 | Width / height | `IOContext(:displaysize)`, `displaysize(io)`, or `display_size` keyword | Default width when the IO is not a terminal |
-| Color | `IOContext(:color)`, `NO_COLOR`, `COLORTERM`, `TERM`, or `color` keyword | Plain text; no escape sequences |
+| Color | `IOContext(:color)`, `NO_COLOR`, or `color` keyword | Plain text; no escape sequences |
+| Color depth | `COLORTERM` and `TERM`, read by StyledStrings.jl | Nearest of 256 colors |
 | Unicode | Locale / environment, or `unicode` keyword | ASCII substitutes for borders, guides, bars (policy: **[O10]**) |
 | Interactivity | TTY check, CI detection | Live output degrades as in §8.2 |
 
