@@ -127,9 +127,8 @@ Each variant has a dark and a light palette, selected by the keyword `mode`, whi
 `:dark` by default. The colors have 24 bits and assume that the background of the terminal
 is the one of the palette, or one close to it.
 
-In a [`MarkdownText`](@ref), the title is a band in the salient color, the sections are
-bands with a mark, the code blocks are bands without a border, and the tables have only a
-line under their labels:
+In a [`MarkdownText`](@ref), the headings have the default bars in the salient color, the
+code blocks are bands without a border, and the tables have only a line under their labels:
 
 ```julia
 pretty_terminal(PT.MarkdownText(read("README.md", String)); theme = PT.theme__nano())

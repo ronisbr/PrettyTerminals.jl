@@ -178,13 +178,12 @@
 
         theme = PT.theme__nano()
 
-        # The bands have one column of space to their left and to their right.
+        # The headings have bars, and the bands of the code have one column of space to their
+        # left and to their right.
         @test split(render_string(document; theme, display_size = (24, 20)), '\n') == [
-            " "^14,
-            "    Title" * " "^5,
-            " "^14,
+            "█ Title",
             "",
-            " ▌ Section" * " "^4,
+            "▌ Section",
             "",
             "Text with code.",
             "",
@@ -206,18 +205,16 @@
         output = render_string(document; theme, unicode = false, display_size = (24, 20))
 
         @test isascii(output)
-        @test occursin(" | Section", output)
+        @test startswith(output, "# Title\n\n| Section\n")
         @test occursin("------", output)
 
-        # The bands have the colors of the theme.
-        output = render_string(
-            PT.MarkdownText("# T"); theme, color = true, display_size = (24, 10)
-        )
+        # The headings have the colors of the theme.
+        output = render_string(PT.MarkdownText("# A\n\n## B\n\n### C"); theme, color = true)
 
         @test output ==
-            " \e[48;2;122;157;184m    \e[49m\n" *
-              " \e[48;2;122;157;184m   \e[38;2;38;38;36m\e[1mT\e[39m\e[49m\e[22m\n" *
-              " \e[48;2;122;157;184m    \e[49m\n"
+            "\e[38;2;122;157;184m█\e[39m \e[38;2;122;157;184m\e[1mA\e[39m\e[22m\n\n" *
+              "\e[38;2;122;157;184m▌\e[39m \e[38;2;240;239;235m\e[1mB\e[39m\e[22m\n\n" *
+              "\e[38;2;122;157;184m▎\e[39m \e[38;2;240;239;235m\e[1mC\e[39m\e[22m\n"
 
         # Every variant has a dark and a light palette, and the dark one is the default.
         @test :wood in PT.nano_variants()

@@ -43,9 +43,9 @@ the ten semantic colors of the palette: the foreground, the background, three le
 recessive backgrounds (highlight, subtle, and very faded), and the faded, salient,
 strong, popout, and critical colors. The variants are listed by [`nano_variants`](@ref).
 
-In a [`MarkdownText`](@ref), the headings are bands that cross the document, the code
-blocks are bands without a border, and the tables have only a line under their labels. It
-is the theme of the documentation shown by [`display_docs!`](@ref).
+In a [`MarkdownText`](@ref), the headings have the default bars in the salient color, the
+code blocks are bands without a border, and the tables have only a line under their labels.
+It is the theme of the documentation shown by [`display_docs!`](@ref).
 
 !!! note
 
@@ -122,37 +122,12 @@ function _nano__theme(p::NamedTuple)
 
     # == Markdown ==========================================================================
 
-    # The title is a tall band in the salient color, the sections are thin bands in the
-    # subtle color with a salient mark, and the subsections are salient text. Every band
-    # has one column of space to its left and to its right.
-    title = HeadingStyle(;
-        text       = _face(; foreground = p.background, weight = :bold),
-        background = _face(; background = p.salient),
-    )
+    # The headings have the bars of the defaults, which are salient. The title is also
+    # salient, and the text of the other levels is strong.
+    title   = HeadingStyle(; text = _face(; foreground = p.salient, weight = :bold))
+    section = HeadingStyle(; text = strong, bar = salient)
 
-    section = HeadingStyle(;
-        text = strong, bar = salient, background = _face(; background = p.subtle)
-    )
-
-    subsection = HeadingStyle(; text = _face(; foreground = p.salient, weight = :bold))
-
-    headings = (
-        (;
-            bar           = "",
-            width         = Fill(),
-            margin        = (; left = 1, right = 1),
-            inner_padding = (; top = 1, bottom = 1, left = 3),
-            style         = title,
-        ),
-        (;
-            bar           = "▌",
-            width         = Fill(),
-            margin        = (; left = 1, right = 1),
-            inner_padding = (; right = 2),
-            style         = section,
-        ),
-        (; bar = "", style = subsection),
-    )
+    headings = ((; style = title), (; style = section), (; style = section))
 
     # The face of the band of the code also sets the color of the code that has no
     # highlighting.
