@@ -2,12 +2,12 @@ One
 
 text
 
-Two
-━━━
+▌ Two
+━━━━━
 
 text
 
-Three
-─────
+▎ Three
+───────
 
 A long heading that wraps

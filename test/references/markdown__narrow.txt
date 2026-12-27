@@ -1,5 +1,4 @@
-Title
-═════
+█ Title
 
 Some emphasized and strong
 text with code and a link
@@ -7,8 +6,7 @@ text with code and a link
 paragraph is long enough to
 wrap.
 
-Section
-───────
+▌ Section
 
 • one
 • two

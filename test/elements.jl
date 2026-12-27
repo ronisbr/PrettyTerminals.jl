@@ -568,7 +568,7 @@ f(x) = 2x
             ),
         )
 
-        # Lines under the headings.
+        # Bars of the headings, which can be replaced by lines or removed.
         headings = "# One\n\ntext\n\n## Two\n\ntext\n\n### Three\n\n# A long heading that wraps"
 
         test_reference("markdown__headings", PT.MarkdownText(headings))
@@ -582,25 +582,23 @@ f(x) = 2x
             "markdown__headings_custom",
             PT.MarkdownText(
                 headings;
-                headings = (
-                    (; underline = :none), (; underline = :thick), (; underline = :single)
-                ),
+                headings = ((; bar = ""), (; underline = :thick), (; underline = :single)),
             ),
         )
         test_reference(
             "markdown__headings_none",
             PT.MarkdownText(
-                headings; headings = ((; underline = :none), (; underline = :none))
+                headings; headings = ((; bar = ""), (; bar = ""), (; bar = ""))
             ),
         )
         test_reference(
-            "markdown__headings_bars",
+            "markdown__headings_lines",
             PT.MarkdownText(
                 headings;
                 headings = (
-                    (; bar = "█", underline = :none),
-                    (; bar = "▌", underline = :none),
-                    (; bar = "▎"),
+                    (; bar = "", underline = :double),
+                    (; bar = "", underline = :single),
+                    (; bar = ""),
                 ),
             ),
         )
@@ -932,6 +930,11 @@ f(x) = 2x
             PT.MarkdownText("# Title\n\nSome *emph* **strong** `code`");
             color = true,
             display_size = (24, 40),
+        )
+        test_reference(
+            "styled__markdown_headings",
+            PT.MarkdownText("# One\n\n## Two\n\n### Three\n\n#### Four");
+            color = true,
         )
         test_reference(
             "styled__code", PT.Code("f(x) = 2x # c"; language = :julia); color = true

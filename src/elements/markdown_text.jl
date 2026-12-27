@@ -141,15 +141,15 @@ end
 const markdown_text_format__ascii = MarkdownTextFormat(; quote_bar = ">")
 
 function default_element_theme(::Type{MarkdownTextFormat})
-    # Faces of the headings of the levels 1, 2, and 3 and deeper.
-    h1 = HeadingStyle(; text = _face(; weight = :bold, foreground = :blue))
-    h2 = HeadingStyle(; text = _face(; weight = :bold))
-    h3 = HeadingStyle(; text = _face(; weight = :bold, foreground = :bright_black))
+    # The headings have a bar that gets thinner with the level. The bar of the title has the
+    # face of its text.
+    title   = HeadingStyle(; text = _face(; weight = :bold, foreground = :blue))
+    section = HeadingStyle(; text = _face(; weight = :bold), bar = _face(; foreground = :blue))
 
     headings = (
-        (; underline = :double, style = h1),
-        (; underline = :single, style = h2),
-        (; style = h3),
+        (; bar = "█", style = title),
+        (; bar = "▌", style = section),
+        (; bar = "▎", style = section),
     )
 
     return MarkdownTextFormat(;

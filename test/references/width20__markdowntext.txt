@@ -1,5 +1,4 @@
-Title
-═════
+█ Title
 
 Some emphasized and
 strong text with
@@ -9,8 +8,7 @@ rg). This paragraph
 is long enough to
 wrap.
 
-Section
-───────
+▌ Section
 
 • one
 • two

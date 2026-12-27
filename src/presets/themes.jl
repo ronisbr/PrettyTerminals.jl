@@ -138,7 +138,7 @@ function _nano__theme(p::NamedTuple)
 
     headings = (
         (;
-            underline     = :none,
+            bar           = "",
             width         = Fill(),
             margin        = (; left = 1, right = 1),
             inner_padding = (; top = 1, bottom = 1, left = 3),
@@ -146,13 +146,12 @@ function _nano__theme(p::NamedTuple)
         ),
         (;
             bar           = "▌",
-            underline     = :none,
             width         = Fill(),
             margin        = (; left = 1, right = 1),
             inner_padding = (; right = 2),
             style         = section,
         ),
-        (; style = subsection),
+        (; bar = "", style = subsection),
     )
 
     # The face of the band of the code also sets the color of the code that has no

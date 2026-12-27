@@ -17,8 +17,8 @@ import StyledStrings: Face
 [`Table`](@ref)s, and admonitions are panels. Their look therefore follows the theme of
 those elements.
 
-Headings are [`Heading`](@ref)s. By default they have a line under them that is as wide
-as their text: a double line for level 1 and a single line for level 2.
+Headings are [`Heading`](@ref)s. By default they have a bar to their left that gets thinner
+with the level: `█` for level 1, `▌` for level 2, and `▎` for the deeper levels.
 
 | Part      | Value                                                        |
 |:----------|:-------------------------------------------------------------|
@@ -63,18 +63,20 @@ pretty_terminal(PT.MarkdownText(markdown; width = PT.Fixed(70)))
 The format field `headings` has the keywords of the [`Heading`](@ref) of each level,
 starting at level 1, as a tuple of named tuples. Levels beyond its length use its last
 entry. The entries are merged level by level with those of the theme and with the
-defaults; hence, a level keeps what you do not change, such as its face.
+defaults; hence, a level keeps what you do not change, such as its face. An empty `bar`
+removes the bar:
 
 ```@example markdown_text
 headings = "# Title\n\nText.\n\n## Section\n\nText.\n\n### Subsection\n\nText."
 
-bars = ((; bar = "█", underline = :none), (; bar = "▌", underline = :none), (; bar = "▎"))
+lines = ((; bar = "", underline = :double), (; bar = "", underline = :single), (; bar = ""))
+rules = ((; rule = :thick), (; bar = "", underline = :thick), (; bar = ""))
 
 pretty_terminal(
     PT.HStack(
         PT.MarkdownText(headings),
-        PT.MarkdownText(headings; headings = bars),
-        PT.MarkdownText(headings; headings = ((; rule = :thick), (; underline = :thick)));
+        PT.MarkdownText(headings; headings = lines),
+        PT.MarkdownText(headings; headings = rules);
         gap = 6,
     ),
 )

@@ -110,7 +110,7 @@ heading(color) = PT.HeadingStyle(; text = Face(; foreground = color, weight = :b
 
 headings = (
     (; rule = :double, style = heading(:bright_magenta)),
-    (; bar = "▌", underline = :none, style = heading(:bright_cyan)),
+    (; bar = "▌", style = heading(:bright_cyan)),
     (; bar = "▎", style = heading(:bright_yellow)),
 )
 

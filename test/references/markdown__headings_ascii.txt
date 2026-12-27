@@ -1,15 +1,12 @@
-One
-===
+# One
 
 text
 
-Two
----
+| Two
 
 text
 
-Three
+| Three
 
-A long heading that
-wraps
-=================== 
+# A long heading
+# that wraps

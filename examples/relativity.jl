@@ -59,12 +59,12 @@ section = PT.HeadingStyle(; text = Face(; foreground = 0x7aa2f7, weight = :bold)
 
 headings = (
     (;
-        underline     = :none,
+        bar           = "",
         width         = PT.Fill(),
         inner_padding = (; top = 1, bottom = 1, left = 3),
         style         = title,
     ),
-    (; bar = "▌", underline = :none, style = section),
+    (; bar = "▌", style = section),
 )
 
 # The equations are centered in the document.

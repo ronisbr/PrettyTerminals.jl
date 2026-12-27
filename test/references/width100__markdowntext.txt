@@ -1,11 +1,9 @@
-Title
-═════
+█ Title
 
 Some emphasized and strong text with code and a link (https://julialang.org). This paragraph is long
 enough to wrap.
 
-Section
-───────
+▌ Section
 
 • one
 • two

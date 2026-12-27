@@ -58,7 +58,7 @@ subsection = PT.HeadingStyle(; text = Face(; foreground = ACCENT, weight = :bold
 
 headings = (
     (;
-        underline     = :none,
+        bar           = "",
         width         = PT.Fill(),
         margin        = (; right = 1),
         inner_padding = (; top = 1, bottom = 1, left = 3),
@@ -66,13 +66,12 @@ headings = (
     ),
     (;
         bar           = "▌",
-        underline     = :none,
         width         = PT.Fill(),
         margin        = (; right = 1),
         inner_padding = (; right = 2),
         style         = section,
     ),
-    (; style = subsection),
+    (; bar = "", style = subsection),
 )
 
 ############################################################################################
