@@ -88,12 +88,13 @@ the current terminal instead.
     the right if the current terminal is wider than it is tall, in pixels, and above
     otherwise. It is used when the pane is opened.
     (**Default**: `:auto`)
-- `anchor::Union{Symbol, AbstractString}`: What the pane is opened beside, which takes the
-    place of the current terminal in `side` and `ratio`: `:current` for the current
-    terminal; `:right`, `:left`, `:above`, or `:below` for what is at that position of the
-    current terminal; or a string for the block of the multiplexer with that label, which
-    can be the name of another pane. If there is no such block, the current terminal is
-    used. It is used when the pane is opened.
+- `anchor::Union{Symbol, AbstractString, AbstractVector}`: What the pane is opened beside,
+    which takes the place of the current terminal in `side` and `ratio`: `:current` for the
+    current terminal; `:right`, `:left`, `:above`, or `:below` for what is at that position
+    of the current terminal; or a string for the block of the multiplexer with that label,
+    which can be the name of another pane. A vector has many of them in order of
+    preference, and the first one that exists is used. If there is none, the current
+    terminal is used. It is used when the pane is opened.
     (**Default**: `:current`)
 - `ratio::Integer`: Percentage of the current terminal that the pane takes, from 1 to 99.
     It is used when the pane is opened.
@@ -131,12 +132,18 @@ close(pane)
 
 # To the right of the editor that is above the current terminal.
 PT.Pane("figures"; anchor = :above, side = :right)
+
+# Beside the pane of the documentation if it is open, and beside the editor otherwise.
+PT.Pane("figures"; anchor = ["docs", :above])
 ```
 """
 mutable struct Pane
     const name::String
     side::Symbol
-    anchor::Union{Symbol, String}
+
+    # What the pane is opened beside, in order of preference.
+    anchor::Vector{Union{Symbol, String}}
+
     ratio::Int
     update::Symbol
     pager::Bool
@@ -166,7 +173,7 @@ const _PANES_LOCK = ReentrantLock()
 function Pane(
     name::AbstractString;
     side::Union{Nothing, Symbol} = nothing,
-    anchor::Union{Nothing, Symbol, AbstractString} = nothing,
+    anchor::Union{Nothing, Symbol, AbstractString, AbstractVector} = nothing,
     ratio::Union{Nothing, Integer} = nothing,
     update::Union{Nothing, Symbol} = nothing,
     pager::Union{Nothing, Bool} = nothing,
@@ -183,11 +190,7 @@ function Pane(
     _check_symbol(:side, side, _PANE_SIDES)
     _check_symbol(:update, update, _PANE_UPDATES)
 
-    if anchor isa AbstractString
-        isempty(anchor) && throw(ArgumentError("the label in `anchor` must not be empty."))
-    else
-        _check_symbol(:anchor, anchor, _PANE_ANCHORS)
-    end
+    anchors = isnothing(anchor) ? nothing : _pane__anchors(anchor)
 
     if !isnothing(ratio) && !(1 <= ratio <= 99)
         throw(ArgumentError("`ratio` must be between 1 and 99, got $ratio."))
@@ -195,11 +198,13 @@ function Pane(
 
     return @lock _PANES_LOCK begin
         pane = get!(_PANES, String(name)) do
-            Pane(String(name), :auto, :current, 40, :replace, false, nothing, false, false)
+            Pane(
+                String(name), :auto, [:current], 40, :replace, false, nothing, false, false
+            )
         end
 
         isnothing(side) || (pane.side = side)
-        isnothing(anchor) || (pane.anchor = anchor isa Symbol ? anchor : String(anchor))
+        isnothing(anchors) || (pane.anchor = anchors)
         isnothing(ratio) || (pane.ratio = Int(ratio))
         isnothing(update) || (pane.update = update)
         isnothing(pager) || (pane.pager = pager)
@@ -210,7 +215,12 @@ end
 
 function Base.show(io::IO, pane::Pane)
     print(io, "Pane(", repr(pane.name), ", ", repr(pane.side), ", ", pane.ratio, "%")
-    pane.anchor === :current || print(io, ", anchor = ", repr(pane.anchor))
+
+    if pane.anchor != [:current]
+        anchors = join(map(repr, pane.anchor), ", ")
+        print(io, ", anchor = ", length(pane.anchor) == 1 ? anchors : "[$anchors]")
+    end
+
     pane.update === :append && print(io, ", append")
     pane.pager && print(io, ", pager")
     print(io, ")")
@@ -317,6 +327,37 @@ end
 ############################################################################################
 #                                    Private Functions                                     #
 ############################################################################################
+
+"""
+    _pane__anchors(anchor::Union{Symbol, AbstractString, AbstractVector}) -> Vector{Union{Symbol, String}}
+
+Return what a pane is opened beside, in order of preference, from the keyword `anchor`: one
+value or a vector of them. An `ArgumentError` is thrown if there is none or if one of them
+is neither a valid position nor a label.
+"""
+function _pane__anchors(anchor::Union{Symbol, AbstractString, AbstractVector})
+    anchors = Union{Symbol, String}[]
+
+    for value in (anchor isa AbstractVector ? anchor : (anchor,))
+        if value isa Symbol
+            _check_symbol(:anchor, value, _PANE_ANCHORS)
+            push!(anchors, value)
+        elseif value isa AbstractString && !isempty(value)
+            push!(anchors, String(value))
+        else
+            throw(
+                ArgumentError(
+                    "`anchor` must have only symbols and labels that are not empty, got " *
+                    "$(repr(value)).",
+                ),
+            )
+        end
+    end
+
+    isempty(anchors) && throw(ArgumentError("`anchor` must not be an empty vector."))
+
+    return anchors
+end
 
 """
     _pane__backend() -> Union{Nothing, _PaneBackend}
@@ -647,26 +688,42 @@ end
     _rex__anchor(backend::_RexBackend, pane::Pane) -> String
 
 Return the identifier of the block beside which the `pane` is opened in the `backend`,
-which is that of the current terminal if the block selected by the pane does not exist. It
-is empty if the focused block must be used.
+which is the first anchor of the pane that exists, or that of the current terminal if there
+is none. It is empty if the focused block must be used.
 """
 function _rex__anchor(backend::_RexBackend, pane::Pane)
-    anchor = pane.anchor
+    for anchor in pane.anchor
+        id = if anchor isa String
+            _pane_find(backend, anchor)
+        elseif anchor === :current
+            backend.anchor
+        else
+            _rex__at_position(backend, anchor)
+        end
 
-    if anchor isa String
-        return something(_pane_find(backend, anchor), backend.anchor)
+        isnothing(id) || return id
     end
 
-    (anchor === :current || isempty(backend.anchor)) && return backend.anchor
+    return backend.anchor
+end
+
+"""
+    _rex__at_position(backend::_RexBackend, position::Symbol) -> Union{Nothing, String}
+
+Return the identifier of the block at the `position` (`:right`, `:left`, `:above`, or
+`:below`) of the current terminal in the `backend`, or `nothing` if there is none.
+"""
+function _rex__at_position(backend::_RexBackend, position::Symbol)
+    isempty(backend.anchor) && return nothing
 
     # Without an argument, the window is that of the current terminal.
     output = _rex__run(`rex window inspect --json`)
 
-    isnothing(output) && return backend.anchor
+    isnothing(output) && return nothing
 
     panes = String[p._id for p in values(_PANES) if !isnothing(p._id)]
 
-    return something(_rex__neighbor(output, backend.anchor, anchor, panes), backend.anchor)
+    return _rex__neighbor(output, backend.anchor, position, panes)
 end
 
 """

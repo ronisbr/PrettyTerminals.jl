@@ -78,7 +78,7 @@ end
             pane = PT.Pane("test-a")
 
             @test pane.side == :auto
-            @test pane.anchor == :current
+            @test pane.anchor == [:current]
             @test pane.ratio == 40
             @test pane.update == :replace
             @test !pane.pager
@@ -97,14 +97,27 @@ end
             @test PT.Pane("test-b") !== pane
 
             # The anchor is a position or a label, and it can be restored.
-            @test PT.Pane("test-b"; anchor = :above).anchor == :above
-            @test PT.Pane("test-b"; anchor = SubString("editor", 1)).anchor == "editor"
+            @test PT.Pane("test-b"; anchor = :above).anchor == [:above]
+            @test PT.Pane("test-b"; anchor = SubString("editor", 1)).anchor == ["editor"]
             @test sprint(show, PT.Pane("test-b")) ==
                 "Pane(\"test-b\", :auto, 40%, anchor = \"editor\")"
-            @test PT.Pane("test-b"; anchor = :current).anchor == :current
+
+            # Many anchors are in order of preference.
+            @test PT.Pane("test-b"; anchor = ["docs", :above]).anchor == ["docs", :above]
+            @test PT.Pane("test-b").anchor == ["docs", :above]
+            @test sprint(show, PT.Pane("test-b")) ==
+                "Pane(\"test-b\", :auto, 40%, anchor = [\"docs\", :above])"
+            @test PT.Pane("test-b"; anchor = ["docs"]).anchor == ["docs"]
+            @test PT.Pane("test-b"; anchor = :current).anchor == [:current]
+            @test sprint(show, PT.Pane("test-b")) == "Pane(\"test-b\", :auto, 40%)"
 
             @test_throws ArgumentError PT.Pane("test-b"; anchor = :auto)
             @test_throws ArgumentError PT.Pane("test-b"; anchor = "")
+            @test_throws ArgumentError PT.Pane("test-b"; anchor = [])
+            @test_throws ArgumentError PT.Pane("test-b"; anchor = ["docs", :auto])
+            @test_throws ArgumentError PT.Pane("test-b"; anchor = ["docs", ""])
+            @test_throws ArgumentError PT.Pane("test-b"; anchor = ["docs", 1])
+            @test PT.Pane("test-b").anchor == [:current]
             @test_throws ArgumentError PT.Pane("")
             @test_throws ArgumentError PT.Pane("a/b")
             @test_throws ArgumentError PT.Pane("a'b")
@@ -669,6 +682,14 @@ end
                 # Without the block, the current terminal is used.
                 @test opened(:left) == ("block:julia", "right")
                 @test opened("unknown") == ("block:julia", "right")
+
+                # The first anchor that exists is used.
+                @test opened(["log", :above]) == ("block:log", "right")
+                @test opened([:above, "log"]) == ("block:editor", "right")
+                @test opened(["unknown", :above]) == ("block:editor", "right")
+                @test opened(["unknown", :left, "log"]) == ("block:log", "right")
+                @test opened(["unknown", :current, "log"]) == ("block:julia", "right")
+                @test opened(["unknown", :left]) == ("block:julia", "right")
 
                 # Without the block of the current terminal, rex uses the focused one.
                 @test opened(:above; current = "") == (nothing, "right")

@@ -84,6 +84,14 @@ The `anchor` can be:
   terminal, and the panes of the package are used only if there is no other block.
 - A string: the block with that label, which can be the name of another pane. In rex, the
   command `rex block rename editor` sets the label of the block in which it runs.
+- A vector with many of them, in order of preference: the first one that exists is used.
+
+For example, this pane is opened beside the pane `"docs"` if it is open, and beside the
+editor otherwise:
+
+```julia
+PT.Pane("figures"; anchor = ["docs", :above])
+```
 
 If there is no such block, the pane is opened beside the current terminal. A pane that is
 already open is not moved; close it first.
