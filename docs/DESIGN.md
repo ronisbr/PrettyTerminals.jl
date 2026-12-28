@@ -184,7 +184,7 @@ The decisions in §3 extend this to four orthogonal parts per element:
 | D89 | Names of the preset constants | *Superseded in part by D191:* the presets that set one symbol were removed. **As implemented**, including `panel_format__borderless` and `badge_format__plain`. | `panel_format__none`; other names |
 | D90 | Nested numbered lists | **Hierarchical numbers** that carry the number of the parent item (`2.1.`). | Restart at 1; nested lists always bulleted |
 | D91 | Text of plain values | **Compact `print`**: strings without quotes, symbols without colon, shortened floats. | Compact `show`; full-precision `print` |
-| D92 | Syntax highlighting in `Code` | **Only when `language` is `"julia"`.** | Julia unless told otherwise; separate switch |
+| D92 | Syntax highlighting in `Code` | *Extended by D199.* **Only when `language` is `"julia"`.** | Julia unless told otherwise; separate switch |
 | D93 | Times and percentages in a progress line | **`MM:SS` (`H:MM:SS` from one hour), remaining time prefixed by `ETA`, percentage rounded down.** | Unit style; joined elapsed and remaining |
 | D94 | Pairs in the inline and columns log arrangements | **`(key: value, …)` after the message; source as `@ Module file:line`; source column of 24 cells.** | `key=value`; logfmt |
 | D95 | Order of records in `LogView` | **Oldest to newest from the top**; blank lines below when there are few. | From the bottom; newest first |
@@ -291,6 +291,7 @@ The decisions in §3 extend this to four orthogonal parts per element:
 | D196 | Color option (replaces D48) | **`color` is only on or off: `true`, `false`, or `nothing` (detected from the stream and `NO_COLOR`). StyledStrings.jl writes the escape sequences and selects the number of colors from the environment; the user must set `COLORTERM=truecolor` to have the exact RGB colors.** Before, a depth could be passed, but it had no effect. The tests set `COLORTERM` and `TERM` themselves. *Rejected:* own emitter that follows the depth; setting the variables only in the CI workflow. |
 | D197 | Default look of the Markdown headings (replaces D120 and D129) | **A bar to the left of the heading that gets thinner with the level: `█` for level 1, `▌` for level 2, and `▎` for the deeper levels (D128). Faces: the title is bold blue with its bar; the other levels are bold with a blue bar.** Each heading takes one line, and the levels are distinct without colors. Without Unicode, level 2 and the deeper levels have the same bar. The nano themes kept their bands until D198. *Rejected:* the former underlines; the title in a rule; the title as a label with a background; a thick line only under the title; no shapes. |
 | D198 | Headings of the nano themes (replaces part of D170) | **The default bars (D197) in the colors of the palette: the title and every bar are salient, and the text of the other levels is strong.** The bars are not repeated in the theme; hence, it follows the defaults. Docstrings have many headings of level 1, and each one was a band with three lines. The code blocks keep their bands. *Rejected:* keeping the bands and using `theme__default` in `display_docs!`; bars only in `display_docs!`. |
+| D199 | Faces of the syntax highlighting (extends D92) | **The named faces that Julia uses in the REPL (`julia_keyword`, `julia_string`, ...), without other colors by default; hence, the code has the look of the REPL and follows the `faces.toml` of the user. The field `syntax` of `CodeStyle` is a named tuple that replaces them by name, merged keyword by keyword, and a face also replaces those that inherit from it. The nano themes set it with the colors of their palettes.** The languages `julia-repl` and `jldoctest` are also highlighted: the prompts have the face `repl_prompt_julia`, a command goes on until it is complete, and the outputs are not changed. *Rejected:* one field of `CodeStyle` for each kind of code; more colors in the default theme, which would replace those of the REPL. |
 
 ---
 
@@ -631,7 +632,7 @@ Cross-axis placement of children and optional dividers belong to the container's
 | Element | Content | `format` | `style` | Notes |
 |---|---|---|---|---|
 | `MarkdownText` | `Markdown.MD` or a string | heading and quote shapes | per construct | Rendered with the package's own elements (rules, lists, code, panels, tables). |
-| `Code` | source string | `line_numbers`, `tab_width` | `line_number`, `background` | Extra field: `language`. Julia highlighting through JuliaSyntaxHighlighting; cropped by default. |
+| `Code` | source string | `line_numbers`, `tab_width` | `line_number`, `background`, `syntax` | Extra field: `language`. Julia highlighting through JuliaSyntaxHighlighting (D199); cropped by default. |
 | `Bar` | labeled values | bar characters | `bar`, `label`, `value` | Static horizontal bar chart. |
 | `Gauge` | a ratio in [0, 1] | fill and track characters | `filled`, `track`, `label` | Static; also the visual used by progress bars. |
 | `Sparkline` | numeric series | block set | `line` | One-line trend. |

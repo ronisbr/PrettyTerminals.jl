@@ -47,16 +47,44 @@ Faces of a [`Code`](@ref). Unset fields are taken from the theme.
 - `background::Union{Nothing, Face}`: Face applied beneath the whole block, typically with
     only a background color.
     (**Default**: `nothing`)
+- `syntax::Union{Nothing, NamedTuple}`: Faces of the syntax highlighting. The keywords are
+    the names of the faces that Julia uses in the REPL, such as `julia_keyword`,
+    `julia_string`, `julia_comment`, `julia_number`, `julia_type`, `julia_funcall`,
+    `julia_macro`, and `repl_prompt_julia`. A face that is not set has the same look as in
+    the REPL. The keywords are merged with those of the theme.
+    (**Default**: `nothing`)
+
+# Extended help
+
+## Throws
+
+- `ArgumentError`: If a value in `syntax` is not a `Face`.
+
+## Examples
+
+```julia
+CodeStyle(; syntax = (; julia_keyword = Face(; foreground = :blue, weight = :bold)))
+```
 """
 @kwdef struct CodeStyle <: _ElementOptions
-    line_number::Union{Nothing, Face} = nothing
-    background::Union{Nothing, Face}  = nothing
+    line_number::Union{Nothing, Face}  = nothing
+    background::Union{Nothing, Face}   = nothing
+    syntax::Union{Nothing, NamedTuple} = nothing
+
+    # == Constructors ======================================================================
+
+    function CodeStyle(line_number, background, syntax)
+        isnothing(syntax) ||
+            all(f -> f isa Face, values(syntax)) ||
+            throw(ArgumentError("Every value in `syntax` must be a `Face`."))
+        return new(line_number, background, syntax)
+    end
 end
 
 default_element_theme(::Type{CodeFormat}) =
     CodeFormat(; line_numbers = false, tab_width = 4)
 default_element_theme(::Type{CodeStyle}) =
-    CodeStyle(; line_number = _face(; foreground = :bright_black))
+    CodeStyle(; line_number = _face(; foreground = :bright_black), syntax = (;))
 
 """
     struct Code <: AbstractElement
@@ -78,7 +106,8 @@ Create a code element from `source`.
 # Keywords
 
 - `language::Union{Nothing, AbstractString, Symbol}`: Language of the source. Syntax
-    highlighting is applied to `"julia"`; any other language is shown without it.
+    highlighting is applied to `"julia"` and to the commands after the prompt `julia>` in
+    `"julia-repl"` and `"jldoctest"`; any other language is shown without it.
     (**Default**: `nothing`)
 - `layout::Union{Nothing, Layout}`: Geometry. It cannot be combined with flat layout
     keywords.
@@ -129,7 +158,7 @@ default_overflow(::Code) = :ellipsis
 
 function measure_content(el::Code, ctx::RenderContext)
     fmt    = themed_format(el, ctx)
-    lines  = _code__lines(el, fmt)
+    lines  = _split_lines(el.content; tab_width = fmt.tab_width)
     gutter = _code__gutter_width(length(lines), fmt)
     hi     = maximum(textwidth, lines) + gutter
     lo     = _overflow(el) === :wrap ? gutter + 1 : min(hi, gutter + 1)
@@ -143,7 +172,7 @@ function render_content(
     fmt        = themed_format(el, ctx)
     sty        = themed_style(el, ctx)
     overflow   = _overflow(el)
-    source     = _code__lines(el, fmt)
+    source     = _split_lines(_code__highlight(el, sty.syntax); tab_width = fmt.tab_width)
     gutter     = _code__gutter_width(length(source), fmt)
     text_width = max(width - gutter, 1)
     lines      = StyledLine[]
@@ -174,16 +203,114 @@ end
 #                                    Private Functions                                     #
 ############################################################################################
 
-"""
-    _code__lines(el::Code, fmt::CodeFormat) -> Vector{StyledLine}
+# Prompt of the Julia mode of the REPL.
+const _CODE_PROMPT = "julia> "
 
-Return the lines of the code element `el`, highlighted if the language is supported, with
-tabs expanded according to the resolved format `fmt`.
 """
-function _code__lines(el::Code, fmt::CodeFormat)
-    source =
-        el.language == "julia" ? JuliaSyntaxHighlighting.highlight(el.content) : el.content
-    return _split_lines(source; tab_width = fmt.tab_width)
+    _code__highlight(el::Code, syntax::NamedTuple) -> AbstractString
+
+Return the source of the code element `el`, highlighted with the faces in `syntax` if the
+language is supported.
+"""
+function _code__highlight(el::Code, syntax::NamedTuple)
+    language = something(el.language, "")
+
+    highlighted = if language == "julia"
+        JuliaSyntaxHighlighting.highlight(el.content)
+    elseif language == "julia-repl"
+        _code__highlight_repl(el.content)
+    elseif startswith(language, "jldoctest")
+        # A test without prompts is a script, whose output is after a comment.
+        is_script = !occursin(r"^julia> "m, el.content)
+        is_script ? _code__highlight_script(el.content) : _code__highlight_repl(el.content)
+    else
+        return el.content
+    end
+
+    return _replace_named_faces(highlighted, syntax)
+end
+
+"""
+    _code__highlight_repl(source::String) -> StyledLine
+
+Highlight the prompts and the commands in `source`, the text of a session in the REPL. The
+outputs are not changed.
+"""
+function _code__highlight_repl(source::String)
+    lines = split(source, '\n')
+    parts = Any[]
+    i     = 1
+
+    while i <= length(lines)
+        i > 1 && push!(parts, "\n")
+
+        if !startswith(lines[i], _CODE_PROMPT)
+            push!(parts, lines[i])
+            i += 1
+            continue
+        end
+
+        command, num_lines = _code__repl_command(@view(lines[i:end]))
+        push!(parts, _apply_face(_CODE_PROMPT, :repl_prompt_julia))
+        push!(parts, JuliaSyntaxHighlighting.highlight(command))
+        i += num_lines
+    end
+
+    return _concat_all(parts)
+end
+
+"""
+    _code__repl_command(lines::AbstractVector{<:AbstractString}) -> String, Int
+
+Return the command that starts at the prompt in the first of the `lines`, without the
+prompt, and its number of lines. As in the REPL, the command goes on until it is complete.
+If it has an error, only its first line is returned.
+"""
+function _code__repl_command(lines::AbstractVector{<:AbstractString})
+    first_line = String(chopprefix(first(lines), _CODE_PROMPT))
+    command    = first_line
+
+    for i in eachindex(lines)
+        i > 1 && (command = string(command, '\n', lines[i]))
+        state = _code__parse_state(command)
+        state === :complete && return command, i
+        state === :error && break
+    end
+
+    return first_line, 1
+end
+
+"""
+    _code__highlight_script(source::String) -> StyledLine
+
+Highlight the code in `source`, a documentation test without prompts, up to the comment
+`# output`. The text after it is not changed.
+"""
+function _code__highlight_script(source::String)
+    output = findfirst(r"^# output *$"m, source)
+    isnothing(output) && return JuliaSyntaxHighlighting.highlight(source)
+
+    code = source[1:prevind(source, first(output))]
+    return _concat(JuliaSyntaxHighlighting.highlight(code), source[first(output):end])
+end
+
+"""
+    _code__parse_state(code::AbstractString) -> Symbol
+
+Return `:complete` if the Julia `code` is parsed without errors, `:incomplete` if it ends
+before an expression does, or `:error` otherwise.
+"""
+function _code__parse_state(code::AbstractString)
+    expr = try
+        Meta.parseall(code)
+    catch
+        return :error
+    end
+
+    heads = [a.head for a in expr.args if a isa Expr]
+    :error in heads && return :error
+    :incomplete in heads && return :incomplete
+    return :complete
 end
 
 """

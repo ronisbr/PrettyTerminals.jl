@@ -117,6 +117,13 @@ pretty_terminal(el; theme = PT.theme__nano(:wood))                 # dark
 pretty_terminal(el; theme = PT.theme__nano(:ocean; mode = :light))
 ```
 
+To use it everywhere without passing it to each call, make it the global default theme,
+for example in the file `~/.julia/config/startup.jl`:
+
+```julia
+PT.set_default_theme!(PT.theme__nano())
+```
+
 The variants are listed by [`nano_variants`](@ref):
 
 ```@example themes
@@ -128,7 +135,8 @@ Each variant has a dark and a light palette, selected by the keyword `mode`, whi
 is the one of the palette, or one close to it.
 
 In a [`MarkdownText`](@ref), the headings have the default bars in the salient color, the
-code blocks are bands without a border, and the tables have only a line under their labels:
+code blocks are bands without a border, and the tables have only a line under their labels.
+The Julia code is highlighted with the colors of the palette:
 
 ```julia
 pretty_terminal(PT.MarkdownText(read("README.md", String)); theme = PT.theme__nano())

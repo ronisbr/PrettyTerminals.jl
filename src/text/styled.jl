@@ -128,12 +128,13 @@ Concatenate the strings in the collection `parts` keeping their annotations.
 end
 
 """
-    _apply_face(line::AbstractString, face::Union{Nothing, Face}) -> StyledLine
+    _apply_face(line::AbstractString, face::Union{Nothing, Face, Symbol}) -> StyledLine
 
-Apply `face` to the whole `line` beneath its own annotations, so that styling already
-present in the text wins. `nothing` leaves the line unchanged.
+Apply `face`, which can be the name of a face, to the whole `line` beneath its own
+annotations, so that styling already present in the text wins. `nothing` leaves the line
+unchanged.
 """
-function _apply_face(line::AbstractString, face::Union{Nothing, Face})
+function _apply_face(line::AbstractString, face::Union{Nothing, Face, Symbol})
     sline = _styled(line)
     isnothing(face) && return sline
     isempty(sline) && return sline
@@ -143,6 +144,53 @@ function _apply_face(line::AbstractString, face::Union{Nothing, Face})
     append!(annots, annotations(sline))
 
     return AnnotatedString(sline.string, annots)
+end
+
+"""
+    _replace_named_faces(line::StyledLine, faces::NamedTuple) -> StyledLine
+
+Replace the named faces in the annotations of `line` with those in `faces`, whose keywords
+are the names. The names that are not replaced keep the colors that the user configured in
+Julia, because they are resolved only when the line is written.
+"""
+function _replace_named_faces(line::StyledLine, @nospecialize(faces::NamedTuple))
+    isempty(faces) && return line
+
+    annots = _Annotation[
+        _Annotation((a.region, a.label, _named_face(a.value, faces))) for
+        a in annotations(line)
+    ]
+
+    return AnnotatedString(line.string, annots)
+end
+
+"""
+    _named_face(value, faces::NamedTuple) -> Any
+
+Return the face in `faces` that replaces the annotation `value`, or `value` itself if there
+is none. A name that is not in `faces` takes the face of the one from which it inherits its
+look in Julia; e.g., `:julia_char` takes that of `:julia_string`.
+"""
+_named_face(value, ::NamedTuple) = value
+
+function _named_face(name::Symbol, @nospecialize(faces::NamedTuple))
+    haskey(faces, name) && return faces[name]
+
+    face = get(StyledStrings.FACES.default, name, nothing)
+    isnothing(face) && return name
+
+    # The foreground color can also be the name of another face.
+    color   = isnothing(face.foreground) ? nothing : face.foreground.value
+    parents = color isa Symbol ? [face.inherit; color] : face.inherit
+
+    for parent in parents
+        # The basic colors refer to themselves.
+        parent === name && continue
+        replacement = _named_face(parent, faces)
+        replacement isa Face && return replacement
+    end
+
+    return name
 end
 
 """

@@ -183,6 +183,29 @@ function _nano__theme(p::NamedTuple)
         quote_text = _face(; foreground = p.faded, slant = :italic),
     )
 
+    # == Code ==============================================================================
+
+    # The other faces of the syntax highlighting inherit from these ones.
+    syntax = (;
+        julia_keyword           = salient,
+        julia_macro             = salient,
+        julia_number            = salient,
+        julia_bool              = salient,
+        julia_symbol            = salient,
+        julia_type              = _face(; foreground = p.strong),
+        julia_funcall           = _face(; foreground = p.strong),
+        julia_funcdef           = strong,
+        julia_string            = _face(; foreground = p.popout),
+        julia_regex             = _face(; foreground = p.popout),
+        julia_cmd               = _face(; foreground = p.popout),
+        julia_cmd_delim         = _face(; foreground = p.popout),
+        julia_backslash_literal = _face(; foreground = p.popout, weight = :bold),
+        julia_comment           = _face(; foreground = p.faded, slant = :italic),
+        julia_error             = _face(; foreground = p.critical),
+        repl_prompt_julia       = _face(; foreground = p.salient, weight = :bold),
+        code                    = _face(; foreground = p.popout),
+    )
+
     # == Other Elements ====================================================================
 
     table_style = TableStyle(;
@@ -238,7 +261,7 @@ function _nano__theme(p::NamedTuple)
         bar_style       = BarStyle(; bar = salient, value = faded),
         gauge_style     = GaugeStyle(; filled = salient, track),
         sparkline_style = SparklineStyle(; line = salient),
-        code_style      = CodeStyle(; line_number = faded),
+        code_style      = CodeStyle(; line_number = faded, syntax),
         image_style     = ImageStyle(; alt = faded, border = faded, caption),
         math_style      = MathStyle(; text = _face(; foreground = p.popout)),
         table_style,

@@ -536,6 +536,98 @@ f(x) = 2x
         test_reference("code__crop", PT.Code(source; overflow = :crop, tab_width = 2))
     end
 
+    @testset "Code Highlighting" begin
+        # Return the text of `source` that has each face, as `face => text`, and check that
+        # the highlighting does not change the source.
+        function marks(source, language; syntax = (;))
+            code = PT.Code(source; language)
+            line = PT._styled(PT._code__highlight(code, syntax))
+
+            @test PT._plain(line) == source
+
+            names    = (:repl_prompt_julia, :julia_keyword, :julia_number, :julia_comment)
+            selected = filter(a -> a.value isa Face || a.value in names, PT.annotations(line))
+
+            return [a.value => String(codeunits(source)[a.region]) for a in selected]
+        end
+
+        prompt = :repl_prompt_julia => "julia> "
+
+        # The commands of a session are highlighted, but not their outputs.
+        @test marks("julia> 1 # é\n2\n\njulia> 3\nfor 4", "julia-repl") == [
+            prompt,
+            :julia_number => "1",
+            :julia_comment => "# é",
+            prompt,
+            :julia_number => "3",
+        ]
+
+        # A command goes on until it is complete, even with blank lines.
+        @test marks("julia> for i in v\n\n       end\nfor", "julia-repl") == [
+            prompt, :julia_keyword => "for", :julia_keyword => "in", :julia_keyword => "end"
+        ]
+
+        # All the statements of a line are part of the command.
+        @test marks("julia> 1; 2\n3", "julia-repl") ==
+            [prompt, :julia_number => "1", :julia_number => "2"]
+
+        # Only the first line of a command with an error, or without an end, is highlighted.
+        @test marks("julia> f(1\nERROR: 2", "julia-repl") == [prompt, :julia_number => "1"]
+        @test marks("julia> f(1", "julia-repl") == [prompt, :julia_number => "1"]
+        @test marks("julia> 1)\n2", "julia-repl") == [prompt, :julia_number => "1"]
+
+        # A documentation test can be a session or a script, and can have options.
+        @test marks("julia> 1\n2", "jldoctest") == [prompt, :julia_number => "1"]
+        @test marks("1\n\n# output\n\n2", "jldoctest a; setup = :(b = 1)") ==
+            [:julia_number => "1"]
+        @test marks("1\n2", "jldoctest") == [:julia_number => "1", :julia_number => "2"]
+
+        # Other languages are not highlighted.
+        @test isempty(marks("julia> 1", "python"))
+        @test isempty(marks("julia> 1", nothing))
+        @test isempty(marks("", "julia-repl"))
+
+        # A face also replaces those that inherit from it in Julia, and the more specific
+        # one has precedence.
+        red    = Face(; foreground = :red)
+        blue   = Face(; foreground = :blue)
+        syntax = (; julia_string = red, julia_char_delim = blue)
+
+        @test marks("'a'", "julia"; syntax) == [blue => "'", red => "a", blue => "'"]
+        @test marks("\"a\"", "julia"; syntax) == [red => "\"", red => "a", red => "\""]
+
+        # The names are kept if they are not replaced; hence, the colors that the user
+        # configured in Julia are applied when the element is written.
+        code = PT.Code("f(1)"; language = "julia")
+
+        output = PT.StyledStrings.withfaces(:julia_number => red) do
+            render_string(code; color = true)
+        end
+
+        @test output == "f(\e[31m1\e[39m)\n"
+
+        # The faces of the element are merged with those of the theme.
+        theme = PT.Theme(; code_style = PT.CodeStyle(; syntax = (; julia_number = red)))
+        style = PT.CodeStyle(; syntax = (; julia_funcall = blue))
+        code  = PT.Code("f(1)"; language = "julia", style)
+
+        @test render_string(code; theme, color = true) == "\e[34mf\e[39m(\e[31m1\e[39m)\n"
+
+        @test_throws ArgumentError PT.CodeStyle(; syntax = (; julia_number = :red))
+
+        session = "julia> f(x) = \"a\"; # one\n\njulia> f(1)\n\"a\""
+
+        test_reference(
+            "styled__code_repl", PT.Code(session; language = "julia-repl"); color = true
+        )
+        test_reference(
+            "styled__code_repl_nano",
+            PT.Code(session; language = "julia-repl");
+            color = true,
+            theme = PT.theme__nano(),
+        )
+    end
+
     @testset "MarkdownText" begin
         # A block of Julia code that is not valid, such as a table in a docstring, is
         # shown as a block without a language: no highlighting and no title.

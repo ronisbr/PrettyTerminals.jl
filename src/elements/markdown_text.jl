@@ -700,12 +700,4 @@ end
 Return whether the `code` is valid Julia code, that is, whether it is parsed without
 errors.
 """
-function _markdown__is_julia(code::AbstractString)
-    expr = try
-        Meta.parseall(code)
-    catch
-        return false
-    end
-
-    return !any(a -> a isa Expr && a.head in (:error, :incomplete), expr.args)
-end
+_markdown__is_julia(code::AbstractString) = _code__parse_state(code) === :complete
