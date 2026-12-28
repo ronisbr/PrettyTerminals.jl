@@ -9,12 +9,12 @@ terminal. What is shown in a pane stays visible while the work continues: a figu
 documentation of a function, or the state of a computation.
 
 ```text
-┌───────────────────┬──────────────────────────────┐
-│ figures           │ julia> lines(1:10, rand(10)) │
-│                   │                              │
-│   (the figure)    │ julia> █                     │
-│                   │                              │
-└───────────────────┴──────────────────────────────┘
+┌──────────────────────────────┬───────────────────┐
+│ julia> lines(1:10, rand(10)) │ figures           │
+│                              │                   │
+│ julia> █                     │   (the figure)    │
+│                              │                   │
+└──────────────────────────────┴───────────────────┘
 ```
 
 !!! note
@@ -47,7 +47,7 @@ pane.
 | `update` | `:replace` clears the pane first; `:append` keeps it.      | `:replace` |
 | `pager`  | Show the content with a pager.                             | `false`    |
 
-With `side = :auto`, the pane is opened where it fits best: to the left if the current
+With `side = :auto`, the pane is opened where it fits best: to the right if the current
 terminal is wider than it is tall, in pixels, and above otherwise.
 
 `isopen(pane)` tells whether the pane is open, `displaysize(pane)` returns its size, and

@@ -80,7 +80,7 @@ the current terminal instead.
 
 - `side::Symbol`: Side of the current terminal in which the pane is opened: `:auto`,
     `:right`, `:left`, `:above`, or `:below`. `:auto` selects the best fit: to
-    the left if the current terminal is wider than it is tall, in pixels, and above
+    the right if the current terminal is wider than it is tall, in pixels, and above
     otherwise. It is used when the pane is opened.
     (**Default**: `:auto`)
 - `ratio::Integer`: Percentage of the current terminal that the pane takes, from 1 to 99.
@@ -512,7 +512,7 @@ function _pane_open(backend::_RexBackend, pane::Pane, path::String)
     if side === :auto
         anchor = backend.anchor
         output = isempty(anchor) ? nothing : _rex__run(`rex block call -b $anchor size`)
-        side   = isnothing(output) ? :left : _rex__best_side(output)
+        side   = isnothing(output) ? :right : _rex__best_side(output)
     end
 
     command = `rex split --split=$side --ratio $(pane.ratio) --focus=false`
@@ -663,14 +663,14 @@ end
     _rex__best_side(output::AbstractString) -> Symbol
 
 Return the side in which a block is best split, from the JSON `output` of the command of
-rex that reports its size: `:left` if the block is wider than it is tall, in pixels, and
+rex that reports its size: `:right` if the block is wider than it is tall, in pixels, and
 `:above` otherwise. Without the size of the cells, they are taken as twice as tall as they
 are wide.
 """
 function _rex__best_side(output::AbstractString)
     size = _rex__size(output)
 
-    isnothing(size) && return :left
+    isnothing(size) && return :right
 
     width  = match(r"\"cell_width_px\":\s*(\d+)", output)
     height = match(r"\"cell_height_px\":\s*(\d+)", output)
@@ -678,5 +678,5 @@ function _rex__best_side(output::AbstractString)
     cell_width  = isnothing(width) ? 1 : max(parse(Int, width[1]), 1)
     cell_height = isnothing(height) ? 2 * cell_width : max(parse(Int, height[1]), 1)
 
-    return last(size) * cell_width >= first(size) * cell_height ? :left : :above
+    return last(size) * cell_width >= first(size) * cell_height ? :right : :above
 end

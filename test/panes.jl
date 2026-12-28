@@ -510,11 +510,11 @@ end
             wide = """{"columns":295,"rows":57,"cell_width_px":17,"cell_height_px":43}"""
             tall = """{"columns":96,"rows":57,"cell_width_px":17,"cell_height_px":43}"""
 
-            @test PT._rex__best_side(wide) == :left
+            @test PT._rex__best_side(wide) == :right
             @test PT._rex__best_side(tall) == :above
-            @test PT._rex__best_side("""{"columns":100,"rows":50}""") == :left
+            @test PT._rex__best_side("""{"columns":100,"rows":50}""") == :right
             @test PT._rex__best_side("""{"columns":99,"rows":50}""") == :above
-            @test PT._rex__best_side("{}") == :left
+            @test PT._rex__best_side("{}") == :right
 
             rex = PT._RexBackend("session:01a2-b", "block:a")
 
