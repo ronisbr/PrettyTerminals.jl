@@ -486,6 +486,49 @@ end
             end
         end
 
+        # The content is sent through a named pipe, which Windows does not have.
+        Sys.iswindows() || @testset "Command without a Pager" begin
+            mktempdir() do directory
+                path = joinpath(directory, "it's.fifo")
+
+                @test ccall(:mkfifo, Cint, (Cstring, Cuint), path, 0o600) == 0
+
+                command = PT._pane__viewer_command(path)
+
+                @test command.exec[1:2] == ["sh", "-c"]
+
+                # The command runs without a terminal here; hence, `stty` fails.
+                keys    = Pipe()
+                output  = Pipe()
+                streams = pipeline(command; stdin = keys, stdout = output, stderr = devnull)
+                process = run(streams; wait = false)
+
+                close(output.in)
+
+                open(io -> write(io, "One"), path, "w")
+
+                @test String(read(output, 3)) == "One"
+
+                # The other keys, including Enter, do not close the pane.
+                write(keys, "x\n")
+                sleep(0.5)
+
+                @test process_running(process)
+
+                open(io -> write(io, "Two"), path, "w")
+
+                @test String(read(output, 3)) == "Two"
+
+                write(keys, "q")
+                wait(process)
+
+                @test success(process)
+
+                # The output ends only if the process that reads the pipe also ended.
+                @test isempty(read(output))
+            end
+        end
+
         @testset "Output of rex" begin
             created = """{"anchor_id": "block:a", "block_ids": ["block:b"]}"""
 

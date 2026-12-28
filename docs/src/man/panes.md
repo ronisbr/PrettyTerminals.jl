@@ -51,7 +51,7 @@ With `side = :auto`, the pane is opened where it fits best: to the right if the 
 terminal is wider than it is tall, in pixels, and above otherwise.
 
 `isopen(pane)` tells whether the pane is open, `displaysize(pane)` returns its size, and
-`close(pane)` closes it.
+`close(pane)` closes it. Pressing `q` in the pane, after focusing it, also closes it.
 
 ## Reusing a pane
 

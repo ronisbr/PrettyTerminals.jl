@@ -95,7 +95,8 @@ lines(1:50, cumsum(randn(50)))   # Opens the pane with the figure.
 lines(1:50, cumsum(randn(50)))   # Replaces the figure in the same pane.
 ```
 
-A figure fills the pane unless a width or a height is given.
+A figure fills the pane unless a width or a height is given. Pressing `q` in the pane, after
+focusing it, closes it, and the next figure opens it again.
 
 ## Terminals without graphics
 

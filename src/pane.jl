@@ -66,7 +66,8 @@ pane.
 
 The pane is opened in the multiplexer when something is first shown in it with
 [`pretty_terminal`](@ref), and it is opened again if it was closed. A pane that was left
-open by a previous session of Julia is reused.
+open by a previous session of Julia is reused. Pressing `q` in the pane, after focusing it,
+closes it.
 
 The supported multiplexer is **rex**. Anywhere else, what is sent to a pane is printed in
 the current terminal instead.
@@ -380,6 +381,28 @@ function _pane__pager_command(path::String)
 end
 
 """
+    _pane__viewer_command(path::String) -> Cmd
+
+Return the command that shows what is written to the named pipe `path` in a pane without a
+pager. The command ends, which closes the pane, when the user presses `q` or `Ctrl+C`. The
+other keys are ignored and are not shown over the content.
+"""
+function _pane__viewer_command(path::String)
+    # The pipe is opened for reading and writing; hence, it never reaches its end. It is
+    # read in the background while the shell waits for the keys, one at a time. The dot
+    # keeps the line break of the key Enter, which the shell would remove, and is alone only
+    # if the terminal was closed.
+    script =
+        "stty -icanon -echo min 1 time 0; " *
+        "trap 'kill \$! 2>/dev/null' EXIT; trap 'exit 0' INT TERM HUP; " *
+        "cat <> $(_pane__quote(path)) & " *
+        "while key=\$(dd bs=1 count=1 2>/dev/null; echo .); do " *
+        "case \$key in q.|.) exit 0;; esac; done"
+
+    return `sh -c $script`
+end
+
+"""
     _pane__open!(pane::Pane) -> Union{Nothing, Tuple{_PaneBackend, Tuple{Int, Int}}}
 
 Make sure that the `pane` is open, and return the multiplexer with the number of lines and
@@ -499,14 +522,8 @@ Open the `pane` in the `backend`, showing what is written to the file `path`, an
 its identifier, or `nothing` if it could not be opened.
 """
 function _pane_open(backend::_RexBackend, pane::Pane, path::String)
-    # The pipe is opened for reading and writing; hence, it never reaches its end.
-    program = if pane.pager
-        _pane__pager_command(path)
-    else
-        `sh -c $("exec cat <> " * _pane__quote(path))`
-    end
-
-    side = pane.side
+    program = pane.pager ? _pane__pager_command(path) : _pane__viewer_command(path)
+    side    = pane.side
 
     # The best fit divides the longer dimension of the block that is split.
     if side === :auto
