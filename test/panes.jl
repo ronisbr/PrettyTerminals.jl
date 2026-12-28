@@ -645,13 +645,24 @@ end
             Sys.iswindows() || mktempdir() do directory
                 blocks = """[{"block_id": "block:log", "label": "log"}]"""
                 cells  = "\"cell_width_px\": 9, \"cell_height_px\": 21"
-                size   = """{"columns": 200, "rows": 40, $cells, "desired":[{}]}"""
+                size   = """
+                    {"columns": 200, "rows": 40, $cells, "owner": "client:a",
+                     "desired":[{}]}
+                    """
 
                 # The new block is in another window, of which it takes the lower half.
                 other = """
                     {"layers": [{"layer_id": "layer:c", "layout": {"split": {
                      "before": {"rect": [0, 0, 1, 0.5], "block_id": "block:docs"},
                      "after": {"rect": [0, 0.5, 1, 0.5], "block_id": "block:new"}}}}]}
+                    """
+                windows = """
+                    {"active_window_id": "window:a", "windows": [
+                     {"window_id": "window:a", "focused_block_id": "block:julia",
+                      "layers": [{"blocks": [{"block_id": "block:editor"},
+                                             {"block_id": "block:julia"}]}]},
+                     {"window_id": "window:b", "focused_block_id": "block:new",
+                      "layers": [{"blocks": [{"block_id": "block:new"}]}]}]}
                     """
                 tab = """
                     {"layers": [{"layer_id": "layer:c", "layout":
@@ -661,6 +672,7 @@ end
                 write(joinpath(directory, "window"), window)
                 write(joinpath(directory, "blocks"), blocks)
                 write(joinpath(directory, "size"), size)
+                write(joinpath(directory, "windows"), windows)
 
                 program = joinpath(directory, "rex")
 
@@ -672,6 +684,8 @@ end
                     case "\$1 \$2 \$5" in
                         "window inspect "*)
                             [ "\$3" = window:new ] && cat other || cat window ;;
+                        "window ls "*) cat windows ;;
+                        "-C "*) echo "\$@" > goto ;;
                         "block inspect "*) echo '{"window_id": "window:new"}' ;;
                         "block ls "*) cat blocks ;;
                         "block call resize") echo "\$4 \$6" > resize ;;
@@ -756,14 +770,29 @@ end
 
                 # A new tab does not divide the anchor, and it has the size of the current
                 # tab, of which the current terminal takes a tenth of the height here.
-                run = "run -s session:s --focus=false --label test-anchor --json"
+                run = "run --focus=true -s session:s --label test-anchor --json"
                 px  = "\"cell_width_px\":9,\"cell_height_px\":21"
 
                 @test hidden(:current => :tab, tab) ==
                     (run, "block:new {\"rows\":400,\"columns\":200,$px}")
+
+                # The application is asked to show the new tab, which is the second one.
+                goto = joinpath(directory, "goto")
+
+                @test readchomp(goto) ==
+                    "-C client:a do client.tab.goto index=2 -s session:s"
+
+                rm(goto)
+
+                @test PT._rex__tab_index(windows, "block:julia") == 1
+                @test PT._rex__tab_index(windows, "block:new") == 2
+                @test isnothing(PT._rex__tab_index(windows, "block:unknown"))
+
+                @test hidden("log" => :below, tab)[1] != run
+                @test !ispath(goto)
+
                 @test hidden(["unknown" => :below, :current => :tab], tab)[1] == run
                 @test hidden("log" => :tab, tab)[1] == run
-                @test hidden("log" => :below, tab)[1] != run
 
                 # Without the block of the current terminal, the size is not known.
                 @test hidden(:current => :tab, tab; current = "") == (run, nothing)

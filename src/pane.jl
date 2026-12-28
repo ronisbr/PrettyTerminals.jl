@@ -76,8 +76,8 @@ The pane is opened in the multiplexer when something is first shown in it with
 open by a previous session of Julia is reused. Pressing `q` in the pane, after focusing it,
 closes it.
 
-The focus always stays in the current terminal. Hence, a pane in a new tab is opened in the
-background, and the tab must be selected to see it.
+The focus stays in the current terminal, unless the pane is opened in a new tab, which is
+then shown.
 
 The supported multiplexer is **rex**. Anywhere else, what is sent to a pane is printed in
 the current terminal instead.
@@ -86,6 +86,12 @@ the current terminal instead.
 
     The `name` can have only letters, digits, spaces, and the characters `_`, `-`, and
     `.`. It is the label of the pane in the multiplexer.
+
+!!! note
+
+    The application of rex shows a new tab only if **Remote Control** is turned on in its
+    settings, under **General**. Otherwise, the tab is opened in the background and must be
+    selected by hand.
 
 # Keywords
 
@@ -623,12 +629,12 @@ function _pane_open(backend::_RexBackend, pane::Pane, path::String)
     end
 
     command = if side === :tab
-        `rex run -s $(backend.session)`
+        `rex run --focus=true -s $(backend.session)`
     else
-        `rex split --split=$side --ratio $(pane.ratio)`
+        `rex split --split=$side --ratio $(pane.ratio) --focus=false`
     end
 
-    command = `$command --focus=false --label $(pane.name) --json`
+    command = `$command --label $(pane.name) --json`
 
     (side === :tab || isempty(anchor)) || (command = `$command -b $anchor`)
 
@@ -640,6 +646,8 @@ function _pane_open(backend::_RexBackend, pane::Pane, path::String)
     # The application gives a block its size only when it shows the block. Hence, the size
     # of a block in a tab that is not shown is set here.
     (side !== :tab && _rex__wait_size(id)) || _rex__set_size(backend, id)
+
+    side === :tab && _rex__show_tab(backend, id)
 
     return id
 end
@@ -977,6 +985,33 @@ function _rex__shared_edge(a::Vector{Float64}, b::Vector{Float64}, position::Sym
 end
 
 """
+    _rex__show_tab(backend::_RexBackend, id::String) -> Nothing
+
+Ask the application that shows the current terminal in the `backend` to show the tab with
+the block `id`. The application does not follow the focus of the server; hence, its own
+action is used, which it refuses if its remote control is turned off. Nothing happens then.
+"""
+function _rex__show_tab(backend::_RexBackend, id::String)
+    isempty(backend.anchor) && return nothing
+
+    output = _rex__run(`rex block call -b $(backend.anchor) size`)
+    tabs   = _rex__run(`rex window ls -s $(backend.session) --json`)
+
+    (isnothing(output) || isnothing(tabs)) && return nothing
+
+    client = match(r"\"owner\":\s*\"([^\"]+)\"", output)
+    index  = _rex__tab_index(tabs, id)
+
+    (isnothing(client) || isnothing(index)) && return nothing
+
+    action = `client.tab.goto index=$index`
+
+    _rex__run(`rex -C $(client[1]) do $action -s $(backend.session)`)
+
+    return nothing
+end
+
+"""
     _rex__size(output::AbstractString) -> Union{Nothing, Tuple{Int, Int}}
 
 Return the number of lines and columns of a block from the JSON `output` of the command of
@@ -1011,6 +1046,27 @@ function _rex__best_side(output::AbstractString)
     cell_height = isnothing(height) ? 2 * cell_width : max(parse(Int, height[1]), 1)
 
     return last(size) * cell_width >= first(size) * cell_height ? :right : :above
+end
+
+"""
+    _rex__tab_index(output::AbstractString, id::AbstractString) -> Union{Nothing, Int}
+
+Return the position, from 1, of the tab with the block `id` from the JSON `output` of the
+command of rex that lists the windows, or `nothing` if the block is not there.
+"""
+function _rex__tab_index(output::AbstractString, id::AbstractString)
+    index = 0
+
+    # Each window is followed by its blocks.
+    for found in eachmatch(r"\"(window_id|block_id)\":\s*\"([^\"]+)\"", output)
+        if found[1] == "window_id"
+            index += 1
+        elseif found[2] == id
+            return index
+        end
+    end
+
+    return nothing
 end
 
 """

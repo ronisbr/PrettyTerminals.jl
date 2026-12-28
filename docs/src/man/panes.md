@@ -37,8 +37,8 @@ pretty_terminal(pane, PT.Panel("Running"; title = "Simulation"))
 ```
 
 The pane is opened by the first output, with the place and the size that were selected, and
-the focus stays in the current terminal. The element is rendered with the size of the
-pane.
+the focus stays in the current terminal, except with a new tab. The element is rendered with
+the size of the pane.
 
 | Keyword  | Meaning                                               | Default             |
 |:---------|:------------------------------------------------------|:--------------------|
@@ -89,13 +89,15 @@ otherwise. With `:tab`, the anchor is not divided, and the pane takes a new tab:
 PT.Pane("figures"; anchor = :current => :tab)
 ```
 
-The `ratio` has no effect in a new tab.
+The new tab is shown when it is opened. The next outputs do not change the tab that is
+shown. The `ratio` has no effect in a new tab.
 
-!!! note
+!!! warning "Permission in rex"
 
-    The focus does not change: the new tab is opened in the background, and the current
-    terminal stays in front, also when something else is shown in the pane. Select the tab
-    to see its content.
+    The application of rex changes the tab only if **Remote Control** is turned on in its
+    settings, under **General**. It is needed because the package runs an action of the
+    application, and it also allows any other program that can run the command `rex` to do
+    so. Without it, the tab is opened in the background: select it to see its content.
 
 A vector has many pairs in order of preference, and the first one whose anchor exists is
 used. For example, this pane is opened below the pane `"docs"` if it is open, and to the
