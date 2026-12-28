@@ -234,7 +234,7 @@ PT.display_docs!()
 
 # In a pane to the side, which is reused by the next document.
 PT.display_docs!(; pane = "docs")
-PT.display_docs!(; pane = PT.Pane("api"; side = :below, pager = true))
+PT.display_docs!(; pane = PT.Pane("api"; anchor = :current => :below, pager = true))
 PT.display_docs!(; theme = PT.theme__default)
 
 # A theme that changes the code blocks of a nano one.

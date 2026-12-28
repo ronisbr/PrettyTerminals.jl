@@ -33,7 +33,7 @@ function PT._pane_open(backend::FakeMultiplexer, pane::PT.Pane, path::String)
 
     id = "block-$(length(backend.opened) + 1)"
 
-    push!(backend.opened, (pane.name, pane.side, pane.ratio, pane.pager))
+    push!(backend.opened, (pane.name, only(pane.anchor), pane.ratio, pane.pager))
     backend.open[id] = pane.name
 
     return id
@@ -77,51 +77,62 @@ end
         @testset "Creation" begin
             pane = PT.Pane("test-a")
 
-            @test pane.side == :auto
-            @test pane.anchor == [:current]
+            @test pane.anchor == [:current => :auto]
             @test pane.ratio == 40
             @test pane.update == :replace
             @test !pane.pager
-            @test sprint(show, pane) == "Pane(\"test-a\", :auto, 40%)"
+            @test sprint(show, pane) == "Pane(\"test-a\", :current => :auto, 40%)"
 
             # A pane is unique by its name, and the keywords replace its options.
             same = PT.Pane(
-                "test-a"; side = :below, ratio = 25, update = :append, pager = true
+                "test-a";
+                anchor = :current => :below,
+                ratio = 25,
+                update = :append,
+                pager = true,
             )
 
             @test same === pane
-            @test pane.side == :below
+            @test pane.anchor == [:current => :below]
             @test pane.ratio == 25
-            @test sprint(show, pane) == "Pane(\"test-a\", :below, 25%, append, pager)"
+            @test sprint(show, pane) ==
+                "Pane(\"test-a\", :current => :below, 25%, append, pager)"
             @test PT.Pane("test-a").ratio == 25
             @test PT.Pane("test-b") !== pane
 
-            # The anchor is a position or a label, and it can be restored.
-            @test PT.Pane("test-b"; anchor = :above).anchor == [:above]
-            @test PT.Pane("test-b"; anchor = SubString("editor", 1)).anchor == ["editor"]
+            # The anchor is a position or a label, with its side, and it can be restored.
+            anchor(value) = PT.Pane("test-b"; anchor = value).anchor
+
+            @test anchor(:above => :right) == [:above => :right]
+            @test anchor(SubString("editor", 1) => :auto) == ["editor" => :auto]
             @test sprint(show, PT.Pane("test-b")) ==
-                "Pane(\"test-b\", :auto, 40%, anchor = \"editor\")"
+                "Pane(\"test-b\", \"editor\" => :auto, 40%)"
 
             # Many anchors are in order of preference.
-            @test PT.Pane("test-b"; anchor = ["docs", :above]).anchor == ["docs", :above]
-            @test PT.Pane("test-b").anchor == ["docs", :above]
-            @test sprint(show, PT.Pane("test-b")) ==
-                "Pane(\"test-b\", :auto, 40%, anchor = [\"docs\", :above])"
-            @test PT.Pane("test-b"; anchor = ["docs"]).anchor == ["docs"]
-            @test PT.Pane("test-b"; anchor = :current).anchor == [:current]
-            @test sprint(show, PT.Pane("test-b")) == "Pane(\"test-b\", :auto, 40%)"
+            many = ["docs" => :below, :above => :right]
 
-            @test_throws ArgumentError PT.Pane("test-b"; anchor = :auto)
-            @test_throws ArgumentError PT.Pane("test-b"; anchor = "")
-            @test_throws ArgumentError PT.Pane("test-b"; anchor = [])
-            @test_throws ArgumentError PT.Pane("test-b"; anchor = ["docs", :auto])
-            @test_throws ArgumentError PT.Pane("test-b"; anchor = ["docs", ""])
-            @test_throws ArgumentError PT.Pane("test-b"; anchor = ["docs", 1])
-            @test PT.Pane("test-b").anchor == [:current]
+            @test anchor(many) == many
+            @test PT.Pane("test-b").anchor == many
+            @test sprint(show, PT.Pane("test-b")) ==
+                "Pane(\"test-b\", [\"docs\" => :below, :above => :right], 40%)"
+            @test anchor(:current => :auto) == [:current => :auto]
+
+            @test_throws ArgumentError anchor(:above)
+            @test_throws ArgumentError anchor("docs")
+            @test_throws ArgumentError anchor(["docs", :above])
+            @test_throws ArgumentError anchor([])
+            @test_throws ArgumentError anchor(:auto => :right)
+            @test_throws ArgumentError anchor("" => :right)
+            @test_throws ArgumentError anchor(1 => :right)
+            @test_throws ArgumentError anchor(:above => "right")
+            @test_throws ArgumentError anchor(["docs" => :below, :above => :current])
+            @test_throws MethodError PT.Pane("test-b"; side = :right)
+            @test PT.Pane("test-b").anchor == [:current => :auto]
+
             @test_throws ArgumentError PT.Pane("")
             @test_throws ArgumentError PT.Pane("a/b")
             @test_throws ArgumentError PT.Pane("a'b")
-            @test_throws ArgumentError PT.Pane("test-a"; side = :top)
+            @test_throws ArgumentError PT.Pane("test-a"; anchor = :current => :top)
             @test_throws ArgumentError PT.Pane("test-a"; update = :clear)
             @test_throws ArgumentError PT.Pane("test-a"; ratio = 0)
             @test_throws ArgumentError PT.Pane("test-a"; ratio = 100)
@@ -153,14 +164,14 @@ end
         # have. The package does not use panes there.
         if !Sys.iswindows()
             @testset "Replacing the Content" begin
-                pane = PT.Pane("test-replace"; side = :above, ratio = 30)
+                pane = PT.Pane("test-replace"; anchor = :current => :above, ratio = 30)
 
                 @test !isopen(pane)
 
                 pretty_terminal(pane, PT.Panel("One"))
 
                 @test isopen(pane)
-                @test backend.opened == [("test-replace", :above, 30, false)]
+                @test backend.opened == [("test-replace", :current => :above, 30, false)]
                 @test displaysize(pane) == (10, 30)
 
                 # The pane is cleared, and the last line break is not written.
@@ -217,7 +228,7 @@ end
 
                 pretty_terminal(pane, PT.Panel("One"))
 
-                @test last(backend.opened) == ("test-pager", :auto, 40, true)
+                @test last(backend.opened) == ("test-pager", :current => :auto, 40, true)
                 @test backend.refreshed == [pane._id]
 
                 # The pager receives the output alone, with the images as half blocks.
@@ -257,7 +268,7 @@ end
 
                 @test id in backend.closed
                 @test pane._id != id
-                @test last(backend.opened) == ("test-pager", :auto, 40, false)
+                @test last(backend.opened) == ("test-pager", :current => :auto, 40, false)
 
                 # A line left without its break is finished before what is appended.
                 pane.update = :replace
@@ -655,8 +666,8 @@ end
                 chmod(program, 0o700)
 
                 # Return the block that is split and the side.
-                function opened(anchor; current = "block:julia", side = :auto)
-                    pane = PT.Pane("test-anchor"; anchor, side)
+                function opened(anchor; current = "block:julia")
+                    pane = PT.Pane("test-anchor"; anchor)
                     rex  = PT._RexBackend("session:s", current)
 
                     id = withenv("PATH" => directory * ":" * ENV["PATH"]) do
@@ -674,25 +685,33 @@ end
                     )
                 end
 
-                @test opened(:current) == ("block:julia", "right")
-                @test opened(:above) == ("block:editor", "right")
-                @test opened(:above; side = :below) == ("block:editor", "below")
-                @test opened("log") == ("block:log", "right")
+                @test opened(:current => :auto) == ("block:julia", "right")
+                @test opened(:current => :left) == ("block:julia", "left")
+                @test opened(:above => :auto) == ("block:editor", "right")
+                @test opened(:above => :below) == ("block:editor", "below")
+                @test opened("log" => :left) == ("block:log", "left")
 
-                # Without the block, the current terminal is used.
-                @test opened(:left) == ("block:julia", "right")
-                @test opened("unknown") == ("block:julia", "right")
+                # Without the anchor, the pane is opened as by default.
+                @test opened(:left => :below) == ("block:julia", "right")
+                @test opened("unknown" => :below) == ("block:julia", "right")
 
-                # The first anchor that exists is used.
-                @test opened(["log", :above]) == ("block:log", "right")
-                @test opened([:above, "log"]) == ("block:editor", "right")
-                @test opened(["unknown", :above]) == ("block:editor", "right")
-                @test opened(["unknown", :left, "log"]) == ("block:log", "right")
-                @test opened(["unknown", :current, "log"]) == ("block:julia", "right")
-                @test opened(["unknown", :left]) == ("block:julia", "right")
+                # The first anchor that exists is used, with its own side.
+                @test opened(["log" => :below, :above => :left]) == ("block:log", "below")
+                @test opened([:above => :left, "log" => :below]) == ("block:editor", "left")
+                @test opened(["unknown" => :below, :above => :left]) ==
+                    ("block:editor", "left")
+                @test opened(["unknown" => :left, :left => :above, "log" => :below]) ==
+                    ("block:log", "below")
+
+                # The current terminal always exists; hence, it ends the search.
+                many = ["unknown" => :left, :current => :above, "log" => :left]
+
+                @test opened(many) == ("block:julia", "above")
+                @test opened(["unknown" => :below, :left => :below]) ==
+                    ("block:julia", "right")
 
                 # Without the block of the current terminal, rex uses the focused one.
-                @test opened(:above; current = "") == (nothing, "right")
+                @test opened(:above => :below; current = "") == (nothing, "right")
             end
         end
 

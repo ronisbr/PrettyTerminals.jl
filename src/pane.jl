@@ -7,12 +7,15 @@
 
 public Pane
 
-# Valid sides of the current terminal in which a pane is opened.
+# Valid blocks beside which a pane is opened, besides the labels: the current terminal, or
+# what is at a position relative to it.
+const _PANE_ANCHORS = (:current, :right, :left, :above, :below)
+
+# Valid sides of the anchor in which a pane is opened.
 const _PANE_SIDES = (:auto, :right, :left, :above, :below)
 
-# Valid positions of the block beside which a pane is opened, relative to the current
-# terminal.
-const _PANE_ANCHORS = (:current, :right, :left, :above, :below)
+# Anchor of a pane, which is a position or a label, and the side of it.
+const _PaneAnchor = Pair{Union{Symbol, String}, Symbol}
 
 # Valid ways of updating a pane that already has content.
 const _PANE_UPDATES = (:replace, :append)
@@ -83,20 +86,18 @@ the current terminal instead.
 
 # Keywords
 
-- `side::Symbol`: Side of the current terminal in which the pane is opened: `:auto`,
-    `:right`, `:left`, `:above`, or `:below`. `:auto` selects the best fit: to
-    the right if the current terminal is wider than it is tall, in pixels, and above
-    otherwise. It is used when the pane is opened.
-    (**Default**: `:auto`)
-- `anchor::Union{Symbol, AbstractString, AbstractVector}`: What the pane is opened beside,
-    which takes the place of the current terminal in `side` and `ratio`: `:current` for the
-    current terminal; `:right`, `:left`, `:above`, or `:below` for what is at that position
-    of the current terminal; or a string for the block of the multiplexer with that label,
-    which can be the name of another pane. A vector has many of them in order of
-    preference, and the first one that exists is used. If there is none, the current
-    terminal is used. It is used when the pane is opened.
-    (**Default**: `:current`)
-- `ratio::Integer`: Percentage of the current terminal that the pane takes, from 1 to 99.
+- `anchor::Union{Pair, AbstractVector}`: Where the pane is opened: a pair `anchor => side`,
+    or a vector of pairs in order of preference. The first one whose anchor exists when the
+    pane is opened is used.
+    (**Default**: `:current => :auto`)
+    - The anchor is what is divided to open the pane: `:current` for the current terminal;
+        `:right`, `:left`, `:above`, or `:below` for what is at that position of the current
+        terminal; or a string for the block of the multiplexer with that label, which can be
+        the name of another pane. If no anchor exists, `:current => :auto` is used.
+    - The side is that of the anchor in which the pane is opened: `:right`, `:left`,
+        `:above`, `:below`, or `:auto`, which selects the best fit: to the right if the
+        anchor is wider than it is tall, in pixels, and above otherwise.
+- `ratio::Integer`: Percentage of the anchor that the pane takes, from 1 to 99.
     It is used when the pane is opened.
     (**Default**: `40`)
 - `update::Symbol`: What happens to the content of the pane when something else is shown:
@@ -113,8 +114,7 @@ the current terminal instead.
 
 ## Throws
 
-- `ArgumentError`: If the `name`, the `side`, the `anchor`, the `ratio`, or the `update` is
-    not valid.
+- `ArgumentError`: If the `name`, the `anchor`, the `ratio`, or the `update` is not valid.
 
 ## Examples
 
@@ -122,7 +122,7 @@ the current terminal instead.
 using PrettyTerminals
 import PrettyTerminals as PT
 
-pane = PT.Pane("status"; side = :below, ratio = 30)
+pane = PT.Pane("status"; anchor = :current => :below, ratio = 30)
 
 pretty_terminal(pane, PT.Panel("Running"))
 pretty_terminal(pane, PT.Panel("Done"))      # Replaces the content.
@@ -131,18 +131,17 @@ isopen(pane)
 close(pane)
 
 # To the right of the editor that is above the current terminal.
-PT.Pane("figures"; anchor = :above, side = :right)
+PT.Pane("figures"; anchor = :above => :right)
 
-# Beside the pane of the documentation if it is open, and beside the editor otherwise.
-PT.Pane("figures"; anchor = ["docs", :above])
+# Below the pane of the documentation if it is open, and beside the editor otherwise.
+PT.Pane("figures"; anchor = ["docs" => :below, :above => :right])
 ```
 """
 mutable struct Pane
     const name::String
-    side::Symbol
 
-    # What the pane is opened beside, in order of preference.
-    anchor::Vector{Union{Symbol, String}}
+    # Where the pane is opened, in order of preference.
+    anchor::Vector{_PaneAnchor}
 
     ratio::Int
     update::Symbol
@@ -172,8 +171,7 @@ const _PANES_LOCK = ReentrantLock()
 
 function Pane(
     name::AbstractString;
-    side::Union{Nothing, Symbol} = nothing,
-    anchor::Union{Nothing, Symbol, AbstractString, AbstractVector} = nothing,
+    anchor::Any = nothing,
     ratio::Union{Nothing, Integer} = nothing,
     update::Union{Nothing, Symbol} = nothing,
     pager::Union{Nothing, Bool} = nothing,
@@ -187,7 +185,6 @@ function Pane(
         )
     end
 
-    _check_symbol(:side, side, _PANE_SIDES)
     _check_symbol(:update, update, _PANE_UPDATES)
 
     anchors = isnothing(anchor) ? nothing : _pane__anchors(anchor)
@@ -199,11 +196,17 @@ function Pane(
     return @lock _PANES_LOCK begin
         pane = get!(_PANES, String(name)) do
             Pane(
-                String(name), :auto, [:current], 40, :replace, false, nothing, false, false
+                String(name),
+                [:current => :auto],
+                40,
+                :replace,
+                false,
+                nothing,
+                false,
+                false,
             )
         end
 
-        isnothing(side) || (pane.side = side)
         isnothing(anchors) || (pane.anchor = anchors)
         isnothing(ratio) || (pane.ratio = Int(ratio))
         isnothing(update) || (pane.update = update)
@@ -214,13 +217,11 @@ function Pane(
 end
 
 function Base.show(io::IO, pane::Pane)
-    print(io, "Pane(", repr(pane.name), ", ", repr(pane.side), ", ", pane.ratio, "%")
+    anchors = join(("$(repr(x.first)) => $(repr(x.second))" for x in pane.anchor), ", ")
 
-    if pane.anchor != [:current]
-        anchors = join(map(repr, pane.anchor), ", ")
-        print(io, ", anchor = ", length(pane.anchor) == 1 ? anchors : "[$anchors]")
-    end
+    length(pane.anchor) == 1 || (anchors = "[$anchors]")
 
+    print(io, "Pane(", repr(pane.name), ", ", anchors, ", ", pane.ratio, "%")
     pane.update === :append && print(io, ", append")
     pane.pager && print(io, ", pager")
     print(io, ")")
@@ -329,29 +330,45 @@ end
 ############################################################################################
 
 """
-    _pane__anchors(anchor::Union{Symbol, AbstractString, AbstractVector}) -> Vector{Union{Symbol, String}}
+    _pane__anchors(anchor) -> Vector{_PaneAnchor}
 
-Return what a pane is opened beside, in order of preference, from the keyword `anchor`: one
-value or a vector of them. An `ArgumentError` is thrown if there is none or if one of them
-is neither a valid position nor a label.
+Return where a pane is opened, in order of preference, from the keyword `anchor`: a pair
+with the anchor and its side, or a vector of pairs. An `ArgumentError` is thrown if there is
+none or if one of them is not valid.
 """
-function _pane__anchors(anchor::Union{Symbol, AbstractString, AbstractVector})
-    anchors = Union{Symbol, String}[]
+function _pane__anchors(@nospecialize(anchor))
+    anchors = _PaneAnchor[]
 
     for value in (anchor isa AbstractVector ? anchor : (anchor,))
-        if value isa Symbol
-            _check_symbol(:anchor, value, _PANE_ANCHORS)
-            push!(anchors, value)
-        elseif value isa AbstractString && !isempty(value)
-            push!(anchors, String(value))
-        else
+        if !(value isa Pair)
             throw(
                 ArgumentError(
-                    "`anchor` must have only symbols and labels that are not empty, got " *
-                    "$(repr(value)).",
+                    "`anchor` must be a pair `anchor => side`, such as `:above => :right`" *
+                    ", or a vector of them, got $(repr(value)).",
                 ),
             )
         end
+
+        block, side = value
+
+        if block isa Symbol
+            _check_symbol(:anchor, block, _PANE_ANCHORS)
+        elseif !(block isa AbstractString) || isempty(block)
+            throw(
+                ArgumentError(
+                    "the anchor of a pane must be a symbol or a label that is not empty, " *
+                    "got $(repr(block)).",
+                ),
+            )
+        end
+
+        if !(side isa Symbol)
+            throw(ArgumentError("the side of a pane must be a symbol, got $(repr(side))."))
+        end
+
+        _check_symbol(:side, side, _PANE_SIDES)
+
+        push!(anchors, (block isa Symbol ? block : String(block)) => side)
     end
 
     isempty(anchors) && throw(ArgumentError("`anchor` must not be an empty vector."))
@@ -589,8 +606,8 @@ its identifier, or `nothing` if it could not be opened.
 """
 function _pane_open(backend::_RexBackend, pane::Pane, path::String)
     program = pane.pager ? _pane__pager_command(path) : _pane__viewer_command(path)
-    side    = pane.side
-    anchor  = _rex__anchor(backend, pane)
+
+    anchor, side = _rex__anchor(backend, pane)
 
     # The best fit divides the longer dimension of the block that is split.
     if side === :auto
@@ -685,14 +702,15 @@ function _rex__run(command::Cmd)
 end
 
 """
-    _rex__anchor(backend::_RexBackend, pane::Pane) -> String
+    _rex__anchor(backend::_RexBackend, pane::Pane) -> Tuple{String, Symbol}
 
-Return the identifier of the block beside which the `pane` is opened in the `backend`,
-which is the first anchor of the pane that exists, or that of the current terminal if there
-is none. It is empty if the focused block must be used.
+Return the identifier of the block beside which the `pane` is opened in the `backend` and
+the side of it. They are those of the first anchor of the pane that exists, or the current
+terminal with the best fit if there is none. The identifier is empty if the focused block
+must be used.
 """
 function _rex__anchor(backend::_RexBackend, pane::Pane)
-    for anchor in pane.anchor
+    for (anchor, side) in pane.anchor
         id = if anchor isa String
             _pane_find(backend, anchor)
         elseif anchor === :current
@@ -701,10 +719,10 @@ function _rex__anchor(backend::_RexBackend, pane::Pane)
             _rex__at_position(backend, anchor)
         end
 
-        isnothing(id) || return id
+        isnothing(id) || return id, side
     end
 
-    return backend.anchor
+    return backend.anchor, :auto
 end
 
 """

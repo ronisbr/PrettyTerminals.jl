@@ -31,38 +31,34 @@ A pane is passed to [`pretty_terminal`](@ref) in the place of the stream:
 using PrettyTerminals
 import PrettyTerminals as PT
 
-pane = PT.Pane("status"; side = :below, ratio = 30)
+pane = PT.Pane("status"; anchor = :current => :below, ratio = 30)
 
 pretty_terminal(pane, PT.Panel("Running"; title = "Simulation"))
 ```
 
-The pane is opened by the first output, with the size and the side that were selected, and
+The pane is opened by the first output, with the place and the size that were selected, and
 the focus stays in the current terminal. The element is rendered with the size of the
 pane.
 
-| Keyword  | Meaning                                                    | Default    |
-|:---------|:-----------------------------------------------------------|:-----------|
-| `side`   | `:auto`, `:right`, `:left`, `:above`, or `:below`.         | `:auto`    |
-| `anchor` | What the pane is opened beside.                            | `:current` |
-| `ratio`  | Percentage of the terminal that the pane takes.            | `40`       |
-| `update` | `:replace` clears the pane first; `:append` keeps it.      | `:replace` |
-| `pager`  | Show the content with a pager.                             | `false`    |
-
-With `side = :auto`, the pane is opened where it fits best: to the right if the current
-terminal is wider than it is tall, in pixels, and above otherwise.
+| Keyword  | Meaning                                               | Default             |
+|:---------|:------------------------------------------------------|:--------------------|
+| `anchor` | Where the pane is opened, as a pair `anchor => side`. | `:current => :auto` |
+| `ratio`  | Percentage of the anchor that the pane takes.         | `40`                |
+| `update` | `:replace` clears the pane first; `:append` keeps it. | `:replace`          |
+| `pager`  | Show the content with a pager.                        | `false`             |
 
 `isopen(pane)` tells whether the pane is open, `displaysize(pane)` returns its size, and
 `close(pane)` closes it. Pressing `q` in the pane, after focusing it, also closes it.
 
-## Opening a pane beside another block
+## Where a pane is opened
 
-By default, a pane divides the current terminal. The keyword `anchor` selects another block
-of the multiplexer, and `side` and `ratio` are then relative to it. For example, if Julia
+The keyword `anchor` is a pair `anchor => side`: what is divided to open the pane, and the
+side of it that the pane takes. By default, a pane divides the current terminal. If Julia
 runs below an editor, this pane is opened to the right of the editor, and the current
 terminal keeps its width:
 
 ```julia
-PT.display_figures!(; pane = PT.Pane("figures"; anchor = :above, side = :right))
+PT.display_figures!(; pane = PT.Pane("figures"; anchor = :above => :right))
 ```
 
 ```text
@@ -76,25 +72,29 @@ PT.display_figures!(; pane = PT.Pane("figures"; anchor = :above, side = :right))
 └──────────────────────────────────────────────────┘
 ```
 
-The `anchor` can be:
+The anchor can be:
 
-- `:current`, the default: the current terminal.
+- `:current`: the current terminal.
 - `:above`, `:below`, `:left`, or `:right`: the block at that position of the current
   terminal. If there are many, it is the one that shares the longest edge with the current
   terminal, and the panes of the package are used only if there is no other block.
 - A string: the block with that label, which can be the name of another pane. In rex, the
   command `rex block rename editor` sets the label of the block in which it runs.
-- A vector with many of them, in order of preference: the first one that exists is used.
 
-For example, this pane is opened beside the pane `"docs"` if it is open, and beside the
-editor otherwise:
+The side can be `:right`, `:left`, `:above`, `:below`, or `:auto`, which is where the pane
+fits best: to the right if the anchor is wider than it is tall, in pixels, and above
+otherwise.
+
+A vector has many pairs in order of preference, and the first one whose anchor exists is
+used. For example, this pane is opened below the pane `"docs"` if it is open, and to the
+right of the editor otherwise:
 
 ```julia
-PT.Pane("figures"; anchor = ["docs", :above])
+PT.Pane("figures"; anchor = ["docs" => :below, :above => :right])
 ```
 
-If there is no such block, the pane is opened beside the current terminal. A pane that is
-already open is not moved; close it first.
+If no anchor exists, the pane is opened as by default, with `:current => :auto`. A pane that
+is already open is not moved; close it first.
 
 ## Reusing a pane
 
@@ -109,7 +109,7 @@ With the default `update = :replace`, the new output takes the place of the old 
 `update = :append`, the pane works as a terminal, and the output is added at its end:
 
 ```julia
-log = PT.Pane("log"; side = :below, update = :append)
+log = PT.Pane("log"; anchor = :current => :below, update = :append)
 
 pretty_terminal(log, "Step 1 finished.")
 pretty_terminal(log, "Step 2 finished.")
