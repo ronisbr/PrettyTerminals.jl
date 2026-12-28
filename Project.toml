@@ -1,6 +1,6 @@
 name = "PrettyTerminals"
 uuid = "2b55d619-5b7f-4542-9b92-82232e64a7b6"
-version = "0.0.1"
+version = "0.1.0"
 authors = ["Ronan Arraes Jardim Chagas"]
 
 [deps]
