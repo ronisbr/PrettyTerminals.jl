@@ -11,8 +11,8 @@ public Pane
 # what is at a position relative to it.
 const _PANE_ANCHORS = (:current, :right, :left, :above, :below)
 
-# Valid sides of the anchor in which a pane is opened.
-const _PANE_SIDES = (:auto, :right, :left, :above, :below)
+# Valid sides of the anchor in which a pane is opened, besides a new tab.
+const _PANE_SIDES = (:auto, :right, :left, :above, :below, :tab)
 
 # Anchor of a pane, which is a position or a label, and the side of it.
 const _PaneAnchor = Pair{Union{Symbol, String}, Symbol}
@@ -76,6 +76,9 @@ The pane is opened in the multiplexer when something is first shown in it with
 open by a previous session of Julia is reused. Pressing `q` in the pane, after focusing it,
 closes it.
 
+The focus always stays in the current terminal. Hence, a pane in a new tab is opened in the
+background, and the tab must be selected to see it.
+
 The supported multiplexer is **rex**. Anywhere else, what is sent to a pane is printed in
 the current terminal instead.
 
@@ -96,9 +99,10 @@ the current terminal instead.
         the name of another pane. If no anchor exists, `:current => :auto` is used.
     - The side is that of the anchor in which the pane is opened: `:right`, `:left`,
         `:above`, `:below`, or `:auto`, which selects the best fit: to the right if the
-        anchor is wider than it is tall, in pixels, and above otherwise.
-- `ratio::Integer`: Percentage of the anchor that the pane takes, from 1 to 99.
-    It is used when the pane is opened.
+        anchor is wider than it is tall, in pixels, and above otherwise. With `:tab`, the
+        anchor is not divided: the pane takes a new tab.
+- `ratio::Integer`: Percentage of the anchor that the pane takes, from 1 to 99. It has no
+    effect in a new tab. It is used when the pane is opened.
     (**Default**: `40`)
 - `update::Symbol`: What happens to the content of the pane when something else is shown:
     `:replace` clears the pane first, and `:append` keeps the content, as in a terminal.
@@ -135,6 +139,9 @@ PT.Pane("figures"; anchor = :above => :right)
 
 # Below the pane of the documentation if it is open, and beside the editor otherwise.
 PT.Pane("figures"; anchor = ["docs" => :below, :above => :right])
+
+# In a new tab.
+PT.Pane("figures"; anchor = :current => :tab)
 ```
 """
 mutable struct Pane
@@ -615,24 +622,24 @@ function _pane_open(backend::_RexBackend, pane::Pane, path::String)
         side   = isnothing(output) ? :right : _rex__best_side(output)
     end
 
-    command = `rex split --split=$side --ratio $(pane.ratio) --focus=false`
-    command = `$command --label $(pane.name) --json`
+    command = if side === :tab
+        `rex run -s $(backend.session)`
+    else
+        `rex split --split=$side --ratio $(pane.ratio)`
+    end
 
-    isempty(anchor) || (command = `$command -b $anchor`)
+    command = `$command --focus=false --label $(pane.name) --json`
+
+    (side === :tab || isempty(anchor)) || (command = `$command -b $anchor`)
 
     output = _rex__run(`$command -- $program`)
     id     = isnothing(output) ? nothing : _rex__created(output)
 
     isnothing(id) && return nothing
 
-    # The size of a new block is only known after the layout is updated.
-    for _ in 1:20
-        output = _rex__run(`rex block call -b $id size`)
-
-        (isnothing(output) || occursin("\"desired\":[{", output)) && break
-
-        sleep(0.05)
-    end
+    # The application gives a block its size only when it shows the block. Hence, the size
+    # of a block in a tab that is not shown is set here.
+    (side !== :tab && _rex__wait_size(id)) || _rex__set_size(backend, id)
 
     return id
 end
@@ -757,6 +764,42 @@ function _rex__created(output::AbstractString)
 end
 
 """
+    _rex__hidden_size(output::AbstractString, current::Vector{Pair{String, Vector{Float64}}}, anchor::String, rects::Vector{Pair{String, Vector{Float64}}}, id::String) -> Union{Nothing, Tuple{Int, Int}}
+
+Return the number of lines and columns of the block `id`, which is not shown, or `nothing`
+if they cannot be obtained. The JSON `output` is that of the command of rex that reports the
+size of the block `anchor`, and `current` and `rects` are the rectangles in the tabs of the
+blocks `anchor` and `id`, see [`_rex__rectangles`](@ref).
+
+The size is rounded down, because content larger than the real block would be cut.
+"""
+function _rex__hidden_size(
+    output::AbstractString,
+    current::Vector{Pair{String, Vector{Float64}}},
+    anchor::String,
+    rects::Vector{Pair{String, Vector{Float64}}},
+    id::String,
+)
+    size = _rex__size(output)
+    i    = findfirst(x -> first(x) == anchor, current)
+    j    = findfirst(x -> first(x) == id, rects)
+
+    (isnothing(size) || isnothing(i) || isnothing(j)) && return nothing
+
+    # A block that does not take the whole dimension of its tab loses at most two cells to
+    # the borders.
+    function cells(n, whole, part)
+        whole > 0 || return n
+        return max(floor(Int, n / whole * part + 1e-6) - (part < 1 ? 2 : 0), 1)
+    end
+
+    _, _, wa, ha = last(current[i])
+    _, _, wb, hb = last(rects[j])
+
+    return cells(first(size), ha, hb), cells(last(size), wa, wb)
+end
+
+"""
     _rex__labeled(output::AbstractString, label::AbstractString) -> Union{Nothing, String}
 
 Return the identifier of the first block with the `label` in the JSON `output` of the
@@ -789,6 +832,38 @@ package, are returned only if there is no other block.
 function _rex__neighbor(
     output::AbstractString, id::AbstractString, position::Symbol, panes::Vector{String}
 )
+    rects = _rex__rectangles(output, id)
+    index = findfirst(x -> first(x) == id, rects)
+
+    isnothing(index) && return nothing
+
+    neighbor = nothing
+    best     = (false, 0.0)
+
+    for (other, rect) in rects
+        edge  = _rex__shared_edge(last(rects[index]), rect, position)
+        score = (!(other in panes), edge)
+
+        if edge > 0 && (isnothing(neighbor) || score > best)
+            neighbor = other
+            best     = score
+        end
+    end
+
+    return neighbor
+end
+
+"""
+    _rex__rectangles(output::AbstractString, id::AbstractString) -> Vector{Pair{String, Vector{Float64}}}
+
+Return the blocks in the same layer as the block `id` with their rectangles, in the order of
+the layout, from the JSON `output` of the command of rex that inspects a window. It is empty
+if the block is not there.
+
+A rectangle has the horizontal and vertical coordinates of its top left corner, its width,
+and its height, as fractions of the layer.
+"""
+function _rex__rectangles(output::AbstractString, id::AbstractString)
     pattern = r"\"rect\":\[([^\[\]]+)\],\"block_id\":\"([^\"]+)\""
 
     # The rectangles are relative to the layer; hence, the layers are not mixed.
@@ -798,27 +873,10 @@ function _rex__neighbor(
             m in eachmatch(pattern, layer)
         ]
 
-        index = findfirst(x -> first(x) == id, rects)
-
-        isnothing(index) && continue
-
-        neighbor = nothing
-        best     = (false, 0.0)
-
-        for (other, rect) in rects
-            edge  = _rex__shared_edge(last(rects[index]), rect, position)
-            score = (!(other in panes), edge)
-
-            if edge > 0 && (isnothing(neighbor) || score > best)
-                neighbor = other
-                best     = score
-            end
-        end
-
-        return neighbor
+        any(x -> first(x) == id, rects) && return rects
     end
 
-    return nothing
+    return Pair{String, Vector{Float64}}[]
 end
 
 """
@@ -834,12 +892,63 @@ function _rex__session(output::AbstractString)
 end
 
 """
+    _rex__set_size(backend::_RexBackend, id::String) -> Nothing
+
+Set the size of the block `id`, which is in a tab that the application does not show, so
+that what is drawn there has the right size when the tab is shown. The application replaces
+it with the exact size then.
+
+The size is that of the tab of the current terminal in the `backend`, reduced to the part of
+its tab that the block takes. Nothing is done if it cannot be obtained.
+"""
+function _rex__set_size(backend::_RexBackend, id::String)
+    isempty(backend.anchor) && return nothing
+
+    output  = _rex__run(`rex block call -b $(backend.anchor) size`)
+    current = _rex__run(`rex window inspect --json`)
+    block   = _rex__run(`rex block inspect $id --json`)
+
+    any(isnothing, (output, current, block)) && return nothing
+
+    window = match(r"\"window_id\":\s*\"([^\"]+)\"", block)
+
+    isnothing(window) && return nothing
+
+    other = _rex__run(`rex window inspect $(window[1]) --json`)
+
+    isnothing(other) && return nothing
+
+    size = _rex__hidden_size(
+        output,
+        _rex__rectangles(current, backend.anchor),
+        backend.anchor,
+        _rex__rectangles(other, id),
+        id,
+    )
+
+    isnothing(size) && return nothing
+
+    arguments = "\"rows\":$(first(size)),\"columns\":$(last(size))"
+
+    # The size of the cells, in pixels, is the same in every tab.
+    width  = match(r"\"cell_width_px\":\s*(\d+)", output)
+    height = match(r"\"cell_height_px\":\s*(\d+)", output)
+
+    if !isnothing(width) && !isnothing(height)
+        arguments *= ",\"cell_width_px\":$(width[1]),\"cell_height_px\":$(height[1])"
+    end
+
+    _rex__run(`rex block call -b $id resize $("{$arguments}")`)
+
+    return nothing
+end
+
+"""
     _rex__shared_edge(a::Vector{Float64}, b::Vector{Float64}, position::Symbol) -> Float64
 
 Return the length of the edge that the rectangle `a` shares with the rectangle `b` at the
-`position` (`:right`, `:left`, `:above`, or `:below`) of `a`, or 0 if `b` is not there. A
-rectangle has the horizontal and vertical coordinates of its top left corner, its width,
-and its height, as fractions of the layer.
+`position` (`:right`, `:left`, `:above`, or `:below`) of `a`, or 0 if `b` is not there. The
+rectangles are those of [`_rex__rectangles`](@ref).
 """
 function _rex__shared_edge(a::Vector{Float64}, b::Vector{Float64}, position::Symbol)
     xa, ya, wa, ha = a
@@ -902,4 +1011,26 @@ function _rex__best_side(output::AbstractString)
     cell_height = isnothing(height) ? 2 * cell_width : max(parse(Int, height[1]), 1)
 
     return last(size) * cell_width >= first(size) * cell_height ? :right : :above
+end
+
+"""
+    _rex__wait_size(id::String) -> Bool
+
+Wait until the application gives a size to the new block `id`, which happens after the
+layout is updated, and return whether it did. It does not if the block is in a tab that is
+not shown.
+"""
+function _rex__wait_size(id::String)
+    for _ in 1:20
+        output = _rex__run(`rex block call -b $id size`)
+
+        # The block was closed; hence, there is nothing to wait for.
+        isnothing(output) && return true
+
+        occursin(r"\"desired\":\s*\[\s*\{", output) && return true
+
+        sleep(0.05)
+    end
+
+    return false
 end

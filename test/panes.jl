@@ -115,6 +115,7 @@ end
             @test PT.Pane("test-b").anchor == many
             @test sprint(show, PT.Pane("test-b")) ==
                 "Pane(\"test-b\", [\"docs\" => :below, :above => :right], 40%)"
+            @test anchor(:current => :tab) == [:current => :tab]
             @test anchor(:current => :auto) == [:current => :auto]
 
             @test_throws ArgumentError anchor(:above)
@@ -122,6 +123,7 @@ end
             @test_throws ArgumentError anchor(["docs", :above])
             @test_throws ArgumentError anchor([])
             @test_throws ArgumentError anchor(:auto => :right)
+            @test_throws ArgumentError anchor(:tab => :right)
             @test_throws ArgumentError anchor("" => :right)
             @test_throws ArgumentError anchor(1 => :right)
             @test_throws ArgumentError anchor(:above => "right")
@@ -642,7 +644,19 @@ end
             # stands for rex. The panes are not supported on Windows.
             Sys.iswindows() || mktempdir() do directory
                 blocks = """[{"block_id": "block:log", "label": "log"}]"""
-                size   = """{"columns": 200, "rows": 40, "desired":[{}]}"""
+                cells  = "\"cell_width_px\": 9, \"cell_height_px\": 21"
+                size   = """{"columns": 200, "rows": 40, $cells, "desired":[{}]}"""
+
+                # The new block is in another window, of which it takes the lower half.
+                other = """
+                    {"layers": [{"layer_id": "layer:c", "layout": {"split": {
+                     "before": {"rect": [0, 0, 1, 0.5], "block_id": "block:docs"},
+                     "after": {"rect": [0, 0.5, 1, 0.5], "block_id": "block:new"}}}}]}
+                    """
+                tab = """
+                    {"layers": [{"layer_id": "layer:c", "layout":
+                     {"rect": [0, 0, 1, 1], "block_id": "block:new"}}]}
+                    """
 
                 write(joinpath(directory, "window"), window)
                 write(joinpath(directory, "blocks"), blocks)
@@ -655,11 +669,15 @@ end
                     """
                     #!/bin/sh
                     cd '$directory'
-                    case "\$1 \$2" in
-                        "window inspect") cat window ;;
-                        "block ls") cat blocks ;;
-                        "block call") cat size ;;
-                        split*) echo "\$@" > split; echo '{"block_ids": ["block:new"]}' ;;
+                    case "\$1 \$2 \$5" in
+                        "window inspect "*)
+                            [ "\$3" = window:new ] && cat other || cat window ;;
+                        "block inspect "*) echo '{"window_id": "window:new"}' ;;
+                        "block ls "*) cat blocks ;;
+                        "block call resize") echo "\$4 \$6" > resize ;;
+                        "block call size") cat size ;;
+                        split*|run*)
+                            echo "\$@" > split; echo '{"block_ids": ["block:new"]}' ;;
                     esac
                     """,
                 )
@@ -712,6 +730,50 @@ end
 
                 # Without the block of the current terminal, rex uses the focused one.
                 @test opened(:above => :below; current = "") == (nothing, "right")
+
+                # The application gave a size to the block; hence, it is not changed.
+                @test !ispath(joinpath(directory, "resize"))
+
+                # Return the command that opens the pane and the size that is set.
+                function hidden(anchor, window; current = "block:julia")
+                    write(joinpath(directory, "other"), window)
+                    rm(joinpath(directory, "resize"); force = true)
+
+                    pane = PT.Pane("test-anchor"; anchor)
+                    rex  = PT._RexBackend("session:s", current)
+
+                    withenv("PATH" => directory * ":" * ENV["PATH"]) do
+                        return PT._pane_open(rex, pane, joinpath(directory, "a.fifo"))
+                    end
+
+                    resize = joinpath(directory, "resize")
+
+                    return (
+                        first(split(read(joinpath(directory, "split"), String), " -- ")),
+                        ispath(resize) ? readchomp(resize) : nothing,
+                    )
+                end
+
+                # A new tab does not divide the anchor, and it has the size of the current
+                # tab, of which the current terminal takes a tenth of the height here.
+                run = "run -s session:s --focus=false --label test-anchor --json"
+                px  = "\"cell_width_px\":9,\"cell_height_px\":21"
+
+                @test hidden(:current => :tab, tab) ==
+                    (run, "block:new {\"rows\":400,\"columns\":200,$px}")
+                @test hidden(["unknown" => :below, :current => :tab], tab)[1] == run
+                @test hidden("log" => :tab, tab)[1] == run
+                @test hidden("log" => :below, tab)[1] != run
+
+                # Without the block of the current terminal, the size is not known.
+                @test hidden(:current => :tab, tab; current = "") == (run, nothing)
+                @test hidden(:current => :tab, "{}") == (run, nothing)
+
+                # A block that divides another one in a tab that is not shown.
+                write(joinpath(directory, "size"), replace(size, "{}" => ""))
+
+                @test hidden("log" => :below, other)[2] ==
+                    "block:new {\"rows\":198,\"columns\":200,$px}"
             end
         end
 

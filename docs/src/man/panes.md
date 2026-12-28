@@ -83,7 +83,19 @@ The anchor can be:
 
 The side can be `:right`, `:left`, `:above`, `:below`, or `:auto`, which is where the pane
 fits best: to the right if the anchor is wider than it is tall, in pixels, and above
-otherwise.
+otherwise. With `:tab`, the anchor is not divided, and the pane takes a new tab:
+
+```julia
+PT.Pane("figures"; anchor = :current => :tab)
+```
+
+The `ratio` has no effect in a new tab.
+
+!!! note
+
+    The focus does not change: the new tab is opened in the background, and the current
+    terminal stays in front, also when something else is shown in the pane. Select the tab
+    to see its content.
 
 A vector has many pairs in order of preference, and the first one whose anchor exists is
 used. For example, this pane is opened below the pane `"docs"` if it is open, and to the
@@ -92,6 +104,9 @@ right of the editor otherwise:
 ```julia
 PT.Pane("figures"; anchor = ["docs" => :below, :above => :right])
 ```
+
+The current terminal always exists; hence, `:current => :tab` at the end of the vector opens
+a new tab if there is no other anchor.
 
 If no anchor exists, the pane is opened as by default, with `:current => :auto`. A pane that
 is already open is not moved; close it first.
