@@ -43,6 +43,7 @@ pane.
 | Keyword  | Meaning                                                    | Default    |
 |:---------|:-----------------------------------------------------------|:-----------|
 | `side`   | `:auto`, `:right`, `:left`, `:above`, or `:below`.         | `:auto`    |
+| `anchor` | What the pane is opened beside.                            | `:current` |
 | `ratio`  | Percentage of the terminal that the pane takes.            | `40`       |
 | `update` | `:replace` clears the pane first; `:append` keeps it.      | `:replace` |
 | `pager`  | Show the content with a pager.                             | `false`    |
@@ -52,6 +53,40 @@ terminal is wider than it is tall, in pixels, and above otherwise.
 
 `isopen(pane)` tells whether the pane is open, `displaysize(pane)` returns its size, and
 `close(pane)` closes it. Pressing `q` in the pane, after focusing it, also closes it.
+
+## Opening a pane beside another block
+
+By default, a pane divides the current terminal. The keyword `anchor` selects another block
+of the multiplexer, and `side` and `ratio` are then relative to it. For example, if Julia
+runs below an editor, this pane is opened to the right of the editor, and the current
+terminal keeps its width:
+
+```julia
+PT.display_figures!(; pane = PT.Pane("figures"; anchor = :above, side = :right))
+```
+
+```text
+┌──────────────────────────────┬───────────────────┐
+│ (the editor)                 │ figures           │
+│                              │                   │
+│                              │   (the figure)    │
+│                              │                   │
+├──────────────────────────────┴───────────────────┤
+│ julia> lines(1:10, rand(10))                     │
+└──────────────────────────────────────────────────┘
+```
+
+The `anchor` can be:
+
+- `:current`, the default: the current terminal.
+- `:above`, `:below`, `:left`, or `:right`: the block at that position of the current
+  terminal. If there are many, it is the one that shares the longest edge with the current
+  terminal, and the panes of the package are used only if there is no other block.
+- A string: the block with that label, which can be the name of another pane. In rex, the
+  command `rex block rename editor` sets the label of the block in which it runs.
+
+If there is no such block, the pane is opened beside the current terminal. A pane that is
+already open is not moved; close it first.
 
 ## Reusing a pane
 

@@ -78,6 +78,7 @@ end
             pane = PT.Pane("test-a")
 
             @test pane.side == :auto
+            @test pane.anchor == :current
             @test pane.ratio == 40
             @test pane.update == :replace
             @test !pane.pager
@@ -95,6 +96,15 @@ end
             @test PT.Pane("test-a").ratio == 25
             @test PT.Pane("test-b") !== pane
 
+            # The anchor is a position or a label, and it can be restored.
+            @test PT.Pane("test-b"; anchor = :above).anchor == :above
+            @test PT.Pane("test-b"; anchor = SubString("editor", 1)).anchor == "editor"
+            @test sprint(show, PT.Pane("test-b")) ==
+                "Pane(\"test-b\", :auto, 40%, anchor = \"editor\")"
+            @test PT.Pane("test-b"; anchor = :current).anchor == :current
+
+            @test_throws ArgumentError PT.Pane("test-b"; anchor = :auto)
+            @test_throws ArgumentError PT.Pane("test-b"; anchor = "")
             @test_throws ArgumentError PT.Pane("")
             @test_throws ArgumentError PT.Pane("a/b")
             @test_throws ArgumentError PT.Pane("a'b")
@@ -564,6 +574,105 @@ end
             @test PT._pane_key(rex) == "session_01a2-b"
             @test endswith(PT._pane__path(rex, "my docs", true), "my+docs.txt")
             @test endswith(PT._pane__path(rex, "figures", false), "figures.fifo")
+        end
+
+        @testset "Anchor in rex" begin
+            # Two blocks above the current terminal, a block below it, and a floating one.
+            window = """
+                {"window_id": "window:a", "layers": [
+                 {"layer_id": "layer:a", "kind": "tiled", "bounds": [0, 0, 1, 1],
+                  "layout": {"rect": [0, 0, 1, 1], "split": {
+                   "before": {"rect": [0, 0, 1, 0.6], "split": {
+                    "before": {"rect": [0, 0, 0.3, 0.6], "block_id": "block:tree"},
+                    "after": {"rect": [0.3, 0, 0.7, 0.6], "block_id": "block:editor"}}},
+                   "after": {"rect": [0, 0.6, 1, 0.4], "split": {
+                    "before": {"rect": [0, 0.6, 1, 0.1], "block_id": "block:julia"},
+                    "after": {"rect": [0, 0.7, 1, 0.3], "block_id": "block:log"}}}}},
+                  "blocks": [{"block_id": "block:tree", "label": "tree"}]},
+                 {"layer_id": "layer:b", "kind": "floating", "bounds": [0.1, 0.1, 0.5, 0.5],
+                  "layout": {"rect": [0, 0, 1, 0.6], "block_id": "block:float"}}]}
+                """
+
+            neighbor(id, position, panes = String[]) =
+                PT._rex__neighbor(window, id, position, panes)
+
+            # The longest shared edge is selected.
+            @test neighbor("block:julia", :above) == "block:editor"
+            @test neighbor("block:julia", :below) == "block:log"
+            @test neighbor("block:log", :above) == "block:julia"
+            @test neighbor("block:tree", :right) == "block:editor"
+            @test neighbor("block:editor", :left) == "block:tree"
+
+            # A pane of the package is selected only if there is nothing else.
+            @test neighbor("block:julia", :above, ["block:editor"]) == "block:tree"
+            @test neighbor("block:julia", :below, ["block:log"]) == "block:log"
+
+            # The blocks of the other layers are not neighbors.
+            @test isnothing(neighbor("block:julia", :left))
+            @test isnothing(neighbor("block:tree", :above))
+            @test isnothing(neighbor("block:float", :below))
+            @test isnothing(neighbor("block:unknown", :above))
+            @test isnothing(PT._rex__neighbor("{}", "block:julia", :above, String[]))
+
+            # A program that answers with these blocks and records how the pane is opened
+            # stands for rex. The panes are not supported on Windows.
+            Sys.iswindows() || mktempdir() do directory
+                blocks = """[{"block_id": "block:log", "label": "log"}]"""
+                size   = """{"columns": 200, "rows": 40, "desired":[{}]}"""
+
+                write(joinpath(directory, "window"), window)
+                write(joinpath(directory, "blocks"), blocks)
+                write(joinpath(directory, "size"), size)
+
+                program = joinpath(directory, "rex")
+
+                write(
+                    program,
+                    """
+                    #!/bin/sh
+                    cd '$directory'
+                    case "\$1 \$2" in
+                        "window inspect") cat window ;;
+                        "block ls") cat blocks ;;
+                        "block call") cat size ;;
+                        split*) echo "\$@" > split; echo '{"block_ids": ["block:new"]}' ;;
+                    esac
+                    """,
+                )
+                chmod(program, 0o700)
+
+                # Return the block that is split and the side.
+                function opened(anchor; current = "block:julia", side = :auto)
+                    pane = PT.Pane("test-anchor"; anchor, side)
+                    rex  = PT._RexBackend("session:s", current)
+
+                    id = withenv("PATH" => directory * ":" * ENV["PATH"]) do
+                        return PT._pane_open(rex, pane, joinpath(directory, "a.fifo"))
+                    end
+
+                    @test id == "block:new"
+
+                    command = read(joinpath(directory, "split"), String)
+                    block   = match(r" -b (\S+) -- ", command)
+
+                    return (
+                        isnothing(block) ? nothing : block[1],
+                        match(r"--split=(\S+)", command)[1],
+                    )
+                end
+
+                @test opened(:current) == ("block:julia", "right")
+                @test opened(:above) == ("block:editor", "right")
+                @test opened(:above; side = :below) == ("block:editor", "below")
+                @test opened("log") == ("block:log", "right")
+
+                # Without the block, the current terminal is used.
+                @test opened(:left) == ("block:julia", "right")
+                @test opened("unknown") == ("block:julia", "right")
+
+                # Without the block of the current terminal, rex uses the focused one.
+                @test opened(:above; current = "") == (nothing, "right")
+            end
         end
 
         @testset "Detection of rex" begin

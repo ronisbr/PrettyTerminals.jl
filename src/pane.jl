@@ -10,6 +10,10 @@ public Pane
 # Valid sides of the current terminal in which a pane is opened.
 const _PANE_SIDES = (:auto, :right, :left, :above, :below)
 
+# Valid positions of the block beside which a pane is opened, relative to the current
+# terminal.
+const _PANE_ANCHORS = (:current, :right, :left, :above, :below)
+
 # Valid ways of updating a pane that already has content.
 const _PANE_UPDATES = (:replace, :append)
 
@@ -34,8 +38,8 @@ Backend for the multiplexer rex, in which the panes are blocks.
 # Fields
 
 - `session::String`: Identifier of the session of rex.
-- `anchor::String`: Identifier of the block beside which the panes are opened. If it is
-    empty, the focused block is used.
+- `anchor::String`: Identifier of the block of the current terminal, beside which the
+    panes are opened by default. If it is empty, the focused block is used.
 """
 struct _RexBackend <: _PaneBackend
     session::String
@@ -84,6 +88,13 @@ the current terminal instead.
     the right if the current terminal is wider than it is tall, in pixels, and above
     otherwise. It is used when the pane is opened.
     (**Default**: `:auto`)
+- `anchor::Union{Symbol, AbstractString}`: What the pane is opened beside, which takes the
+    place of the current terminal in `side` and `ratio`: `:current` for the current
+    terminal; `:right`, `:left`, `:above`, or `:below` for what is at that position of the
+    current terminal; or a string for the block of the multiplexer with that label, which
+    can be the name of another pane. If there is no such block, the current terminal is
+    used. It is used when the pane is opened.
+    (**Default**: `:current`)
 - `ratio::Integer`: Percentage of the current terminal that the pane takes, from 1 to 99.
     It is used when the pane is opened.
     (**Default**: `40`)
@@ -101,7 +112,8 @@ the current terminal instead.
 
 ## Throws
 
-- `ArgumentError`: If the `name`, the `side`, the `ratio`, or the `update` is not valid.
+- `ArgumentError`: If the `name`, the `side`, the `anchor`, the `ratio`, or the `update` is
+    not valid.
 
 ## Examples
 
@@ -116,11 +128,15 @@ pretty_terminal(pane, PT.Panel("Done"))      # Replaces the content.
 
 isopen(pane)
 close(pane)
+
+# To the right of the editor that is above the current terminal.
+PT.Pane("figures"; anchor = :above, side = :right)
 ```
 """
 mutable struct Pane
     const name::String
     side::Symbol
+    anchor::Union{Symbol, String}
     ratio::Int
     update::Symbol
     pager::Bool
@@ -150,6 +166,7 @@ const _PANES_LOCK = ReentrantLock()
 function Pane(
     name::AbstractString;
     side::Union{Nothing, Symbol} = nothing,
+    anchor::Union{Nothing, Symbol, AbstractString} = nothing,
     ratio::Union{Nothing, Integer} = nothing,
     update::Union{Nothing, Symbol} = nothing,
     pager::Union{Nothing, Bool} = nothing,
@@ -166,16 +183,23 @@ function Pane(
     _check_symbol(:side, side, _PANE_SIDES)
     _check_symbol(:update, update, _PANE_UPDATES)
 
+    if anchor isa AbstractString
+        isempty(anchor) && throw(ArgumentError("the label in `anchor` must not be empty."))
+    else
+        _check_symbol(:anchor, anchor, _PANE_ANCHORS)
+    end
+
     if !isnothing(ratio) && !(1 <= ratio <= 99)
         throw(ArgumentError("`ratio` must be between 1 and 99, got $ratio."))
     end
 
     return @lock _PANES_LOCK begin
         pane = get!(_PANES, String(name)) do
-            Pane(String(name), :auto, 40, :replace, false, nothing, false, false)
+            Pane(String(name), :auto, :current, 40, :replace, false, nothing, false, false)
         end
 
         isnothing(side) || (pane.side = side)
+        isnothing(anchor) || (pane.anchor = anchor isa Symbol ? anchor : String(anchor))
         isnothing(ratio) || (pane.ratio = Int(ratio))
         isnothing(update) || (pane.update = update)
         isnothing(pager) || (pane.pager = pager)
@@ -186,6 +210,7 @@ end
 
 function Base.show(io::IO, pane::Pane)
     print(io, "Pane(", repr(pane.name), ", ", repr(pane.side), ", ", pane.ratio, "%")
+    pane.anchor === :current || print(io, ", anchor = ", repr(pane.anchor))
     pane.update === :append && print(io, ", append")
     pane.pager && print(io, ", pager")
     print(io, ")")
@@ -524,10 +549,10 @@ its identifier, or `nothing` if it could not be opened.
 function _pane_open(backend::_RexBackend, pane::Pane, path::String)
     program = pane.pager ? _pane__pager_command(path) : _pane__viewer_command(path)
     side    = pane.side
+    anchor  = _rex__anchor(backend, pane)
 
     # The best fit divides the longer dimension of the block that is split.
     if side === :auto
-        anchor = backend.anchor
         output = isempty(anchor) ? nothing : _rex__run(`rex block call -b $anchor size`)
         side   = isnothing(output) ? :right : _rex__best_side(output)
     end
@@ -535,7 +560,7 @@ function _pane_open(backend::_RexBackend, pane::Pane, path::String)
     command = `rex split --split=$side --ratio $(pane.ratio) --focus=false`
     command = `$command --label $(pane.name) --json`
 
-    isempty(backend.anchor) || (command = `$command -b $(backend.anchor)`)
+    isempty(anchor) || (command = `$command -b $anchor`)
 
     output = _rex__run(`$command -- $program`)
     id     = isnothing(output) ? nothing : _rex__created(output)
@@ -619,6 +644,32 @@ function _rex__run(command::Cmd)
 end
 
 """
+    _rex__anchor(backend::_RexBackend, pane::Pane) -> String
+
+Return the identifier of the block beside which the `pane` is opened in the `backend`,
+which is that of the current terminal if the block selected by the pane does not exist. It
+is empty if the focused block must be used.
+"""
+function _rex__anchor(backend::_RexBackend, pane::Pane)
+    anchor = pane.anchor
+
+    if anchor isa String
+        return something(_pane_find(backend, anchor), backend.anchor)
+    end
+
+    (anchor === :current || isempty(backend.anchor)) && return backend.anchor
+
+    # Without an argument, the window is that of the current terminal.
+    output = _rex__run(`rex window inspect --json`)
+
+    isnothing(output) && return backend.anchor
+
+    panes = String[p._id for p in values(_PANES) if !isnothing(p._id)]
+
+    return something(_rex__neighbor(output, backend.anchor, anchor, panes), backend.anchor)
+end
+
+"""
     _rex__created(output::AbstractString) -> Union{Nothing, String}
 
 Return the identifier of the block created by rex from the JSON `output` of the command
@@ -650,6 +701,52 @@ function _rex__labeled(output::AbstractString, label::AbstractString)
 end
 
 """
+    _rex__neighbor(output::AbstractString, id::AbstractString, position::Symbol, panes::Vector{String}) -> Union{Nothing, String}
+
+Return the identifier of the block at the `position` (`:right`, `:left`, `:above`, or
+`:below`) of the block `id`, from the JSON `output` of the command of rex that inspects
+the window, or `nothing` if there is none.
+
+If there are many, it is the one that shares the longest edge with the block `id`, and the
+first one in the layout if they are equal. The blocks in `panes`, which were opened by the
+package, are returned only if there is no other block.
+"""
+function _rex__neighbor(
+    output::AbstractString, id::AbstractString, position::Symbol, panes::Vector{String}
+)
+    pattern = r"\"rect\":\[([^\[\]]+)\],\"block_id\":\"([^\"]+)\""
+
+    # The rectangles are relative to the layer; hence, the layers are not mixed.
+    for layer in eachsplit(replace(output, r"\s+" => ""), "\"layer_id\"")
+        rects = Pair{String, Vector{Float64}}[
+            String(m[2]) => parse.(Float64, split(m[1], ',')) for
+            m in eachmatch(pattern, layer)
+        ]
+
+        index = findfirst(x -> first(x) == id, rects)
+
+        isnothing(index) && continue
+
+        neighbor = nothing
+        best     = (false, 0.0)
+
+        for (other, rect) in rects
+            edge  = _rex__shared_edge(last(rects[index]), rect, position)
+            score = (!(other in panes), edge)
+
+            if edge > 0 && (isnothing(neighbor) || score > best)
+                neighbor = other
+                best     = score
+            end
+        end
+
+        return neighbor
+    end
+
+    return nothing
+end
+
+"""
     _rex__session(output::AbstractString) -> Union{Nothing, String}
 
 Return the identifier of the session of a block from the JSON `output` of the command of rex
@@ -659,6 +756,40 @@ function _rex__session(output::AbstractString)
     found = match(r"\"session_id\":\s*\"([^\"]+)\"", output)
 
     return isnothing(found) ? nothing : String(found[1])
+end
+
+"""
+    _rex__shared_edge(a::Vector{Float64}, b::Vector{Float64}, position::Symbol) -> Float64
+
+Return the length of the edge that the rectangle `a` shares with the rectangle `b` at the
+`position` (`:right`, `:left`, `:above`, or `:below`) of `a`, or 0 if `b` is not there. A
+rectangle has the horizontal and vertical coordinates of its top left corner, its width,
+and its height, as fractions of the layer.
+"""
+function _rex__shared_edge(a::Vector{Float64}, b::Vector{Float64}, position::Symbol)
+    xa, ya, wa, ha = a
+    xb, yb, wb, hb = b
+
+    gap = if position === :right
+        xb - (xa + wa)
+    elseif position === :left
+        xa - (xb + wb)
+    elseif position === :above
+        ya - (yb + hb)
+    else
+        yb - (ya + ha)
+    end
+
+    # The fractions have rounding errors.
+    abs(gap) < 1e-6 || return 0.0
+
+    edge = if position in (:above, :below)
+        min(xa + wa, xb + wb) - max(xa, xb)
+    else
+        min(ya + ha, yb + hb) - max(ya, yb)
+    end
+
+    return max(round(edge; digits = 6), 0.0)
 end
 
 """
