@@ -52,9 +52,9 @@ REPL = "1"
 SHA = "0.7, 1"
 Scratch = "1"
 StyledStrings = "1"
-TerminalPager = "0.8"
-resvg_jll = "0.48"
+TerminalPager = "0.8, 0.9"
 julia = "1.13"
+resvg_jll = "0.48"
 
 [extras]
 ColorTypes = "3da002f7-5984-5a60-b8a6-cbb66c0b333f"
